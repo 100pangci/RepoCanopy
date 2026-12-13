@@ -9,6 +9,7 @@ const profile = await mkdtemp(tmpdir() + "/repocanopy-");
 const extension = resolve("dist/chromium");
 const context = await chromium.launchPersistentContext(profile, {
   headless: true,
+  channel: process.env.CHROMIUM_PATH ? undefined : "chromium",
   ignoreDefaultArgs: ["--disable-extensions"],
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: [
