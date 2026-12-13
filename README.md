@@ -1,0 +1,75 @@
+# RepoCanopy
+
+Open, decentralized repository folders for GitHub. Publish a JSON directory
+structure in your own public repository; compatible visitors see that structure
+directly on your GitHub repositories tab. No server, OAuth, API token, telemetry,
+or change to actual repository ownership.
+
+[简体中文](README.zh-CN.md) · [Protocol v1](spec/README.md) ·
+[Security](docs/security.md) · [Privacy](docs/privacy.md)
+
+## Install
+
+Download the appropriate ZIP from [Releases](https://github.com/100pangci/RepoCanopy/releases)
+or build locally. Extract it. Chromium: visit `chrome://extensions`, enable
+Developer mode, choose Load unpacked, select the extracted directory.
+Firefox: visit `about:debugging#/runtime/this-firefox`, choose Load Temporary
+Add-on and select its manifest.json or ZIP. Permanent Firefox installation needs
+Mozilla signing; these packages are unsigned. Reload GitHub after installation.
+
+## Publish your layout
+
+Create a public profile repository named after your username, then create
+`.github/repository-folders.json` in its default branch. Organizations instead
+use the root file `repository-folders.json` in their public `.github` repository.
+
+```json
+{
+  "version": 1,
+  "folders": [
+    {
+      "id": "android",
+      "name": "Android",
+      "repositories": ["Chromorph", "Lunavane"],
+      "children": [{"id": "sync", "name": "Sync", "repositories": ["Noxfold-Sync"]}]
+    }
+  ]
+}
+```
+
+Use the JSON / Publish editor to validate, preview, copy or download the public
+configuration and open the publishing repository. Commit it manually through
+GitHub; RepoCanopy never writes to GitHub. Visit a profile's Repositories tab or
+`/orgs/OWNER/repositories` to see published folders.
+
+## Personalize
+
+Switch to Personal Layout for an independent layout or Customized Layout to
+start with the developer's structure. Add folders, drag repositories between
+folders (Ctrl/Command to add a membership), drag folders, or use their action
+menus and Move buttons. Select multiple repositories for batch moves. Up/Down
+buttons support keyboard reordering. Original List restores GitHub's display.
+Clear local layout resets the selected local layer. Copy/download public JSON
+and import it on another browser to transfer public classifications.
+
+## Build and test
+
+Node 24 and npm are required.
+
+```sh
+npm ci
+npm run check
+npm test
+npm run package
+npm run verify
+npx playwright install chromium
+node tests/browser-smoke.mjs
+```
+
+Installable unpacked builds: `dist/chromium`, `dist/firefox`.
+ZIP archives: `artifacts/`. Runtime dependencies: none. See
+[architecture](docs/architecture.md) and [testing](docs/testing.md).
+Third-party clients need only the independent [v1 specification](spec/README.md)
+and [JSON Schema](spec/v1.schema.json).
+
+License: MPL-2.0.
