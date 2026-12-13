@@ -3,24 +3,31 @@
 The unit suite covers wire examples, nesting, ordering, multi-membership,
 unresolved names, malformed documents, XSS literals, prototype keys, size/depth/
 count limits, private export, account partitions, fixed discovery paths,
-pagination policy, merge and bounded streams.
+pagination policy, merge and bounded streams. DOM integration exercises editing,
+original list restoration, account navigation, asynchronous races and page-two
+entry; cache tests cover credentialless requests, ETag, TTL, negative cache and
+cross-target message rejection.
 
-The Chromium smoke suite runs a real installed MV3 extension against intercepted
-personal/organization GitHub page fixtures (not the production website). It covers
-pagination, folder creation, repository movement, export and native list recovery.
-Run it after installing the Playwright browser. Production GitHub DOM and
-Firefox installed-extension behavior require additional testing; Firefox uses
-a distinct background manifest. The initial local environment lacked a working
-Chromium executable and blocked Playwright browser downloads, so browser
-execution is not claimed as passing. CI executes the Chromium smoke where
-browser installation is available.
+## Verified initial release
 
-Initial local verification: TypeScript checking, 16 Node tests (including three
-DOM integration tests and two cache/network tests), both builds, ZIP packaging,
-manifest/static security checks and localization checks passed. No real-browser
-pass is claimed.
+The [GitHub Actions run](https://github.com/100pangci/RepoCanopy/actions/runs/49141221560)
+passed all three jobs:
 
-GitHub Actions subsequently passed the installed Chromium MV3 smoke on Ubuntu
-24.04, including mocked personal and organization pages. The Firefox-specific
-suite uses GeckoDriver temporary add-on installation and a local HTTPS fixture
-proxy. Production GitHub layout validation remains a separate manual check.
+- Build: Prettier, TypeScript, 16 Node tests, Chromium and Firefox builds,
+  ZIP packaging, manifest/static security checks and locale consistency.
+- Chromium: actual installed MV3 extension against intercepted personal and
+  organization GitHub HTML fixtures; pagination, editing, export and original
+  list recovery.
+- Firefox: actual temporary MV3 add-on via GeckoDriver and a local HTTPS fixture
+  proxy; personal and organization pages, pagination and original list recovery.
+
+These browser tests use synthetic GitHub page fixtures, not the live production
+GitHub website. Production DOM variations, advanced GitHub-specific interactive
+actions and the full cross-browser drag-and-drop/keyboard matrix are not yet
+independently verified. The initial local execution environment lacked a working
+Chromium executable and blocked browser downloads; the browser runs above were
+executed on GitHub Actions Ubuntu 24.04.
+
+To repeat, run `npm ci`, `npm run package`, `npm test`,
+`npx playwright install chromium`, `node tests/browser-smoke.mjs`, and
+`node tests/firefox-smoke.mjs` with Firefox, GeckoDriver and OpenSSL installed.
