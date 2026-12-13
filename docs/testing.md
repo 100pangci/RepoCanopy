@@ -19,3 +19,8 @@ Initial local verification: TypeScript checking, 16 Node tests (including three
 DOM integration tests and two cache/network tests), both builds, ZIP packaging,
 manifest/static security checks and localization checks passed. No real-browser
 pass is claimed.
+
+GitHub Actions subsequently passed the installed Chromium MV3 smoke on Ubuntu
+24.04, including mocked personal and organization pages. The Firefox-specific
+suite uses GeckoDriver temporary add-on installation and a local HTTPS fixture
+proxy. Production GitHub layout validation remains a separate manual check.
