@@ -23,7 +23,10 @@ Firefox：打开 about:debugging#/runtime/this-firefox，临时加载 manifest.j
 组织账户：在公开 .github 仓库根目录创建 repository-folders.json。
 
 ```json
-{"version":1,"folders":[{"id":"tools","name":"工具","repositories":["RepoCanopy"]}]}
+{
+  "version": 1,
+  "folders": [{ "id": "tools", "name": "工具", "repositories": ["RepoCanopy"] }]
+}
 ```
 
 使用 JSON / 发布界面校验、预览、复制、下载公开配置，然后手动提交。

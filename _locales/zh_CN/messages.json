@@ -148,5 +148,8 @@
   },
   "localWarning": {
     "message": "此本地备份可能包含私有仓库名称，请勿公开。继续？"
+  },
+  "showMore": {
+    "message": "显示更多仓库"
   }
 }

@@ -15,7 +15,7 @@ Chromium executable and blocked Playwright browser downloads, so browser
 execution is not claimed as passing. CI executes the Chromium smoke where
 browser installation is available.
 
-Initial local verification: TypeScript checking, 14 Node tests (including two
+Initial local verification: TypeScript checking, 16 Node tests (including three
 DOM integration tests and two cache/network tests), both builds, ZIP packaging,
 manifest/static security checks and localization checks passed. No real-browser
 pass is claimed.

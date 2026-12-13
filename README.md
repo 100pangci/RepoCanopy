@@ -31,7 +31,9 @@ use the root file `repository-folders.json` in their public `.github` repository
       "id": "android",
       "name": "Android",
       "repositories": ["Chromorph", "Lunavane"],
-      "children": [{"id": "sync", "name": "Sync", "repositories": ["Noxfold-Sync"]}]
+      "children": [
+        { "id": "sync", "name": "Sync", "repositories": ["Noxfold-Sync"] }
+      ]
     }
   ]
 }

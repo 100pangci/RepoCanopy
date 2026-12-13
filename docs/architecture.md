@@ -29,3 +29,9 @@ Public configuration cache: 15 minutes, negative 5 minutes, stale fallback on
 failure, bounded streamed response. No credential forwarding. API limit backoff
 is 1 minute to 1 hour. Local edits require known viewer identity (or confirmed
 anonymous viewer). The remote cache contains only public declared configuration.
+
+When entering a later page, the collector strips only pagination parameters from
+the already validated list URL, loads the first page, then follows native next
+links. The current visible page remains accessible even if an earlier request
+fails. Large layouts default to collapsed folders with incremental 100-card
+batches per group.

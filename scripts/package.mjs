@@ -1,9 +1,9 @@
-import {execFileSync} from 'node:child_process'
-import {mkdirSync,rmSync} from 'node:fs'
-import {resolve} from 'node:path'
-mkdirSync('artifacts',{recursive:true})
-for(const b of ['chromium','firefox']){
-  const output=resolve('artifacts/RepoCanopy-'+b+'.zip')
-  rmSync(output,{force:true})
-  execFileSync('zip',['-q','-r',output,'.'],{cwd:'dist/'+b})
+import { execFileSync } from "node:child_process";
+import { mkdirSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+mkdirSync("artifacts", { recursive: true });
+for (const b of ["chromium", "firefox"]) {
+  const output = resolve("artifacts/RepoCanopy-" + b + ".zip");
+  rmSync(output, { force: true });
+  execFileSync("zip", ["-q", "-r", output, "."], { cwd: "dist/" + b });
 }

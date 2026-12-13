@@ -1,1 +1,6 @@
-{"version":1,"folders":[{"id":"tools","name":"Tools","repositories":["RepoCanopy"]}]}
+{
+  "version": 1,
+  "folders": [
+    { "id": "tools", "name": "Tools", "repositories": ["RepoCanopy"] }
+  ]
+}

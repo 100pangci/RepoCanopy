@@ -148,5 +148,8 @@
   },
   "localWarning": {
     "message": "此本機備份可能含有私人儲存庫名稱，請勿公開。繼續？"
+  },
+  "showMore": {
+    "message": "顯示更多儲存庫"
   }
 }

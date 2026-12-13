@@ -2,10 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Repository Folders v1",
   "type": "object",
-  "required": [
-    "version",
-    "folders"
-  ],
+  "required": ["version", "folders"],
   "additionalProperties": false,
   "properties": {
     "version": {
@@ -22,10 +19,7 @@
   "$defs": {
     "folder": {
       "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
+      "required": ["id", "name"],
       "additionalProperties": false,
       "properties": {
         "id": {

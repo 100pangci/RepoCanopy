@@ -148,5 +148,8 @@
   },
   "localWarning": {
     "message": "This local backup may contain private repository names. Keep it private. Continue?"
+  },
+  "showMore": {
+    "message": "Show more repositories"
   }
 }
