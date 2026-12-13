@@ -1,0 +1,152 @@
+{
+  "extensionName": {
+    "message": "RepoCanopy"
+  },
+  "extensionDescription": {
+    "message": "Open repository folders for GitHub"
+  },
+  "mode": {
+    "message": "Layout mode"
+  },
+  "developer": {
+    "message": "Developer Layout"
+  },
+  "personal": {
+    "message": "Personal Layout"
+  },
+  "customized": {
+    "message": "Customized Layout"
+  },
+  "original": {
+    "message": "Original List"
+  },
+  "search": {
+    "message": "Search folders and repositories"
+  },
+  "expand": {
+    "message": "Expand all"
+  },
+  "collapse": {
+    "message": "Collapse all"
+  },
+  "refresh": {
+    "message": "Refresh"
+  },
+  "newFolder": {
+    "message": "New folder"
+  },
+  "moveSelected": {
+    "message": "Move selected"
+  },
+  "importExport": {
+    "message": "JSON / Publish"
+  },
+  "reset": {
+    "message": "Clear local layout"
+  },
+  "confirmReset": {
+    "message": "Clear this local layout?"
+  },
+  "folderName": {
+    "message": "Folder name"
+  },
+  "chooseFolder": {
+    "message": "Enter destination number:"
+  },
+  "uncategorized": {
+    "message": "Uncategorized / root"
+  },
+  "actions": {
+    "message": "Actions"
+  },
+  "rename": {
+    "message": "Rename"
+  },
+  "move": {
+    "message": "Move"
+  },
+  "up": {
+    "message": "Up"
+  },
+  "down": {
+    "message": "Down"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "confirmDelete": {
+    "message": "Delete this folder and its subfolders? Repositories remain accessible."
+  },
+  "selectRepo": {
+    "message": "Select $1"
+  },
+  "addMembership": {
+    "message": "Add to folder"
+  },
+  "progress": {
+    "message": "$1 repositories · $2 pages"
+  },
+  "partial": {
+    "message": "Loading or incomplete; native pagination remains available"
+  },
+  "noConfig": {
+    "message": "No developer layout available"
+  },
+  "unresolved": {
+    "message": "$1 unresolved references"
+  },
+  "privacyNotice": {
+    "message": "Public export includes only verified public repositories. Check folder names and descriptions for private information before publication."
+  },
+  "json": {
+    "message": "Configuration JSON"
+  },
+  "validate": {
+    "message": "Validate"
+  },
+  "valid": {
+    "message": "Valid v1 configuration"
+  },
+  "invalid": {
+    "message": "Invalid configuration or limit exceeded"
+  },
+  "preview": {
+    "message": "Preview"
+  },
+  "copy": {
+    "message": "Copy public JSON"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "download": {
+    "message": "Download public JSON"
+  },
+  "publish": {
+    "message": "Open configuration repository"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "import": {
+    "message": "Import as local layout"
+  },
+  "confirmImport": {
+    "message": "Replace this local layout?"
+  },
+  "storageError": {
+    "message": "Unable to save locally"
+  },
+  "description": {
+    "message": "Edit description"
+  },
+  "publishPath": {
+    "message": "Publish at $1 on the default branch."
+  },
+  "localExport": {
+    "message": "Download private local backup"
+  },
+  "localWarning": {
+    "message": "This local backup may contain private repository names. Keep it private. Continue?"
+  }
+}

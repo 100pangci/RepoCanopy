@@ -11,7 +11,7 @@ or change to actual repository ownership.
 ## Install
 
 Download the appropriate ZIP from [Releases](https://github.com/100pangci/RepoCanopy/releases)
-or build locally. Extract it. Chromium: visit `chrome://extensions`, enable
+or download the initial unsigned packages from [downloads](downloads/), or build locally. Extract it. Chromium: visit `chrome://extensions`, enable
 Developer mode, choose Load unpacked, select the extracted directory.
 Firefox: visit `about:debugging#/runtime/this-firefox`, choose Load Temporary
 Add-on and select its manifest.json or ZIP. Permanent Firefox installation needs
@@ -50,7 +50,8 @@ folders (Ctrl/Command to add a membership), drag folders, or use their action
 menus and Move buttons. Select multiple repositories for batch moves. Up/Down
 buttons support keyboard reordering. Original List restores GitHub's display.
 Clear local layout resets the selected local layer. Copy/download public JSON
-and import it on another browser to transfer public classifications.
+and import it on another browser to transfer public classifications. An explicitly
+confirmed private local backup is also available in editable modes; do not publish it.
 
 ## Build and test
 

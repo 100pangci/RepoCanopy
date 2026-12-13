@@ -1,0 +1,152 @@
+{
+  "extensionName": {
+    "message": "RepoCanopy"
+  },
+  "extensionDescription": {
+    "message": "GitHub のオープンリポジトリ分類"
+  },
+  "mode": {
+    "message": "レイアウト"
+  },
+  "developer": {
+    "message": "開発者レイアウト"
+  },
+  "personal": {
+    "message": "個人レイアウト"
+  },
+  "customized": {
+    "message": "カスタムレイアウト"
+  },
+  "original": {
+    "message": "元のリスト"
+  },
+  "search": {
+    "message": "フォルダーとリポジトリを検索"
+  },
+  "expand": {
+    "message": "すべて展開"
+  },
+  "collapse": {
+    "message": "すべて折りたたむ"
+  },
+  "refresh": {
+    "message": "更新"
+  },
+  "newFolder": {
+    "message": "新規フォルダー"
+  },
+  "moveSelected": {
+    "message": "選択項目を移動"
+  },
+  "importExport": {
+    "message": "JSON / 公開"
+  },
+  "reset": {
+    "message": "ローカル配置を消去"
+  },
+  "confirmReset": {
+    "message": "このローカル配置を消去しますか？"
+  },
+  "folderName": {
+    "message": "フォルダー名"
+  },
+  "chooseFolder": {
+    "message": "移動先の番号を入力："
+  },
+  "uncategorized": {
+    "message": "未分類 / ルート"
+  },
+  "actions": {
+    "message": "操作"
+  },
+  "rename": {
+    "message": "名前を変更"
+  },
+  "move": {
+    "message": "移動"
+  },
+  "up": {
+    "message": "上へ"
+  },
+  "down": {
+    "message": "下へ"
+  },
+  "delete": {
+    "message": "削除"
+  },
+  "confirmDelete": {
+    "message": "このフォルダーを削除しますか？リポジトリは残ります。"
+  },
+  "selectRepo": {
+    "message": "$1 を選択"
+  },
+  "addMembership": {
+    "message": "別のフォルダーに追加"
+  },
+  "progress": {
+    "message": "$1 リポジトリ · $2 ページ"
+  },
+  "partial": {
+    "message": "読み込み中または未完了。元のページ送りを利用できます"
+  },
+  "noConfig": {
+    "message": "開発者レイアウトなし"
+  },
+  "unresolved": {
+    "message": "$1 件の未解決参照"
+  },
+  "privacyNotice": {
+    "message": "公開エクスポートには確認済み公開リポジトリのみ含まれます。公開前にフォルダー名と説明を確認してください。"
+  },
+  "json": {
+    "message": "設定 JSON"
+  },
+  "validate": {
+    "message": "検証"
+  },
+  "valid": {
+    "message": "有効な v1 設定"
+  },
+  "invalid": {
+    "message": "無効な設定または制限超過"
+  },
+  "preview": {
+    "message": "プレビュー"
+  },
+  "copy": {
+    "message": "公開 JSON をコピー"
+  },
+  "copied": {
+    "message": "コピー済み"
+  },
+  "download": {
+    "message": "公開 JSON をダウンロード"
+  },
+  "publish": {
+    "message": "設定リポジトリを開く"
+  },
+  "close": {
+    "message": "閉じる"
+  },
+  "import": {
+    "message": "ローカル配置として取り込む"
+  },
+  "confirmImport": {
+    "message": "このローカル配置を置き換えますか？"
+  },
+  "storageError": {
+    "message": "ローカルに保存できません"
+  },
+  "description": {
+    "message": "説明を編集"
+  },
+  "publishPath": {
+    "message": "デフォルトブランチの $1 に公開します。"
+  },
+  "localExport": {
+    "message": "非公開ローカルバックアップをダウンロード"
+  },
+  "localWarning": {
+    "message": "非公開リポジトリ名を含む場合があります。公開しないでください。続行しますか？"
+  }
+}

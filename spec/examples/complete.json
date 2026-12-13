@@ -1,0 +1,1 @@
+{"version":1,"folders":[{"id":"android","name":"Android","description":"Mobile projects","repositories":["Chromorph","Lunavane","TL-key"],"children":[{"id":"sync","name":"Synchronization","repositories":["Noxfold-Sync"]}]},{"id":"infra","name":"Infrastructure","repositories":["Fedora-NAS-Config","TeleVault","Lunavane"]},{"id":"future","name":"Future"}]}

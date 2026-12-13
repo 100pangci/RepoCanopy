@@ -1,0 +1,152 @@
+{
+  "extensionName": {
+    "message": "RepoCanopy"
+  },
+  "extensionDescription": {
+    "message": "GitHub 開放儲存庫分類"
+  },
+  "mode": {
+    "message": "分類模式"
+  },
+  "developer": {
+    "message": "開發者分類"
+  },
+  "personal": {
+    "message": "本機分類"
+  },
+  "customized": {
+    "message": "混合分類"
+  },
+  "original": {
+    "message": "原生列表"
+  },
+  "search": {
+    "message": "搜尋資料夾與儲存庫"
+  },
+  "expand": {
+    "message": "全部展開"
+  },
+  "collapse": {
+    "message": "全部摺疊"
+  },
+  "refresh": {
+    "message": "重新整理"
+  },
+  "newFolder": {
+    "message": "新增資料夾"
+  },
+  "moveSelected": {
+    "message": "移動所選"
+  },
+  "importExport": {
+    "message": "JSON / 發布"
+  },
+  "reset": {
+    "message": "清除本機配置"
+  },
+  "confirmReset": {
+    "message": "清除目前本機配置？"
+  },
+  "folderName": {
+    "message": "資料夾名稱"
+  },
+  "chooseFolder": {
+    "message": "輸入目的地編號："
+  },
+  "uncategorized": {
+    "message": "未分類 / 根目錄"
+  },
+  "actions": {
+    "message": "操作"
+  },
+  "rename": {
+    "message": "重新命名"
+  },
+  "move": {
+    "message": "移動"
+  },
+  "up": {
+    "message": "上移"
+  },
+  "down": {
+    "message": "下移"
+  },
+  "delete": {
+    "message": "刪除"
+  },
+  "confirmDelete": {
+    "message": "刪除此資料夾及子資料夾？儲存庫仍可存取。"
+  },
+  "selectRepo": {
+    "message": "選取 $1"
+  },
+  "addMembership": {
+    "message": "加入其他資料夾"
+  },
+  "progress": {
+    "message": "$1 個儲存庫 · $2 頁"
+  },
+  "partial": {
+    "message": "載入中或結果不完整；仍可使用原生分頁"
+  },
+  "noConfig": {
+    "message": "沒有可用的開發者分類"
+  },
+  "unresolved": {
+    "message": "$1 個未配對引用"
+  },
+  "privacyNotice": {
+    "message": "公開匯出僅包含已確認的公開儲存庫。發布前請檢查資料夾名稱與描述中的隱私資訊。"
+  },
+  "json": {
+    "message": "配置 JSON"
+  },
+  "validate": {
+    "message": "驗證"
+  },
+  "valid": {
+    "message": "有效的 v1 配置"
+  },
+  "invalid": {
+    "message": "無效配置或超出限制"
+  },
+  "preview": {
+    "message": "預覽"
+  },
+  "copy": {
+    "message": "複製公開 JSON"
+  },
+  "copied": {
+    "message": "已複製"
+  },
+  "download": {
+    "message": "下載公開 JSON"
+  },
+  "publish": {
+    "message": "開啟配置儲存庫"
+  },
+  "close": {
+    "message": "關閉"
+  },
+  "import": {
+    "message": "匯入為本機配置"
+  },
+  "confirmImport": {
+    "message": "取代目前本機配置？"
+  },
+  "storageError": {
+    "message": "無法儲存至本機"
+  },
+  "description": {
+    "message": "編輯描述"
+  },
+  "publishPath": {
+    "message": "發布到預設分支的 $1。"
+  },
+  "localExport": {
+    "message": "下載本機私有備份"
+  },
+  "localWarning": {
+    "message": "此本機備份可能含有私人儲存庫名稱，請勿公開。繼續？"
+  }
+}
