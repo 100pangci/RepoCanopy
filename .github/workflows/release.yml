@@ -2,8 +2,6 @@ name: Release packages
 on:
   push:
     tags: ["v*"]
-    branches: [main]
-    paths: [".github/workflows/release.yml"]
   workflow_dispatch:
     inputs:
       tag:
@@ -33,23 +31,12 @@ jobs:
         id: version
         env:
           REQUESTED_TAG: ${{ inputs.tag || github.ref_name }}
-          EVENT: ${{ github.event_name }}
-          REF: ${{ github.ref }}
         run: |
           set -euo pipefail
           tag="v$(node -p "require('./package.json').version")"
-          bootstrap=false
-          if [[ "$EVENT" == push && "$REF" == refs/heads/main ]]; then
-            # First-release bootstrap; the tag is created only after all checks pass.
-            [[ "$tag" == v0.1.0 ]]
-            bootstrap=true
-          else
-            npm run verify:tag -- "$REQUESTED_TAG"
-            [[ "$(git rev-parse "refs/tags/$tag^{commit}")" == "$(git rev-parse HEAD)" ]]
-          fi
-          npm run verify:tag -- "$tag"
+          npm run verify:tag -- "$REQUESTED_TAG"
+          [[ "$(git rev-parse "refs/tags/$tag^{commit}")" == "$(git rev-parse HEAD)" ]]
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "bootstrap=$bootstrap" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run format:check
       - name: Show formatting corrections on failure
@@ -72,17 +59,12 @@ jobs:
       - run: node tests/browser-smoke.mjs
       - run: firefox --version && geckodriver --version
       - run: node tests/firefox-smoke.mjs
-      - name: Create initial tag or verify existing tag
+      - name: Verify published tag
         env:
           TAG: ${{ steps.version.outputs.tag }}
-          BOOTSTRAP: ${{ steps.version.outputs.bootstrap }}
         run: |
           set -euo pipefail
           git fetch --tags origin
-          if [[ "$BOOTSTRAP" == true ]] && ! git show-ref --verify --quiet "refs/tags/$TAG"; then
-            git tag "$TAG" "$(git rev-parse HEAD)"
-            git push origin "refs/tags/$TAG"
-          fi
           [[ "$(git rev-parse "refs/tags/$TAG^{commit}")" == "$(git rev-parse HEAD)" ]]
           git ls-remote --exit-code origin "refs/tags/$TAG"
       - name: Publish and validate release assets
@@ -111,11 +93,17 @@ jobs:
             gh release edit "$TAG" --draft=false --latest
           fi
           [[ "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" == false ]]
+          latest_tag="$(gh release view --json tagName --jq .tagName)"
           for name in "${names[@]}"; do
+            curl --fail --location --retry 5 --retry-all-errors --silent --show-error \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$name" \
+              --output "$RUNNER_TEMP/release-verify/public-$name"
+            cmp "artifacts/$name" "$RUNNER_TEMP/release-verify/public-$name"
+            sha256sum "artifacts/$name"
+            if [[ "$latest_tag" != "$TAG" ]]; then continue; fi
             curl --fail --location --retry 5 --retry-all-errors --silent --show-error \
               "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$name" \
               --output "$RUNNER_TEMP/release-verify/latest-$name"
             cmp "artifacts/$name" "$RUNNER_TEMP/release-verify/latest-$name"
-            sha256sum "artifacts/$name"
           done
-          echo "All three public latest-release downloads match validated build artifacts."
+          echo "All public release downloads match validated build artifacts."
