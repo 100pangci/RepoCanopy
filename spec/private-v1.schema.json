@@ -3,12 +3,7 @@
   "title": "Canopy private overlay v1",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "version",
-    "base",
-    "layout",
-    "visibility"
-  ],
+  "required": ["version", "base", "layout", "visibility"],
   "properties": {
     "version": {
       "const": 1
@@ -25,21 +20,14 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "id",
-          "visibility"
-        ],
+        "required": ["id", "visibility"],
         "properties": {
           "id": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9_-]{1,64}$"
           },
           "visibility": {
-            "enum": [
-              "auto",
-              "public",
-              "private"
-            ]
+            "enum": ["auto", "public", "private"]
           }
         }
       }

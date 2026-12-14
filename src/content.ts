@@ -16,9 +16,27 @@ import {
   type Target,
 } from "./protocol.ts";
 import { ext, tr } from "./browser.ts";
-import { applyPrivateLayout, makePrivateLayout, type PrivateLayout } from "./private-layout.ts";
-import { asPrivate, asPublic, destination, freshPublicNames, readPrivateState, readPublicState, verifyViewer, type ConfigKind } from "./remote-layout.ts";
-import { attachPublishingEditor, cancelPublication, prepare, verifyPublication } from "./publishing.ts";
+import {
+  applyPrivateLayout,
+  makePrivateLayout,
+  type PrivateLayout,
+} from "./private-layout.ts";
+import {
+  asPrivate,
+  asPublic,
+  destination,
+  freshPublicNames,
+  readPrivateState,
+  readPublicState,
+  verifyViewer,
+  type ConfigKind,
+} from "./remote-layout.ts";
+import {
+  attachPublishingEditor,
+  cancelPublication,
+  prepare,
+  verifyPublication,
+} from "./publishing.ts";
 import {
   readPage,
   viewer,
@@ -27,7 +45,13 @@ import {
   type Page,
   type Repo,
 } from "./github.ts";
-type Mode = "developer" | "personal" | "customized" | "original" | "publicEdit" | "full";
+type Mode =
+  | "developer"
+  | "personal"
+  | "customized"
+  | "original"
+  | "publicEdit"
+  | "full";
 type Draft = { base: Layout; layout: Layout };
 type Saved = {
   personal?: Layout;
@@ -134,10 +158,19 @@ class Session {
 
           // Owner drafts are restored only after an explicit identity check.
           if (s.publicDraft)
-            this.saved.publicDraft = { base: validated(s.publicDraft.base), layout: validated(s.publicDraft.layout) };
+            this.saved.publicDraft = {
+              base: validated(s.publicDraft.base),
+              layout: validated(s.publicDraft.layout),
+            };
           if (s.fullDraft)
-            this.saved.fullDraft = { base: validated(s.fullDraft.base), layout: validated(s.fullDraft.layout) };
-          if (s.mode && ["developer", "personal", "customized", "original"].includes(s.mode))
+            this.saved.fullDraft = {
+              base: validated(s.fullDraft.base),
+              layout: validated(s.fullDraft.layout),
+            };
+          if (
+            s.mode &&
+            ["developer", "personal", "customized", "original"].includes(s.mode)
+          )
             this.mode = s.mode;
           const policies: Saved["policyByMode"] = {};
           for (const [mode, layout] of [
@@ -202,17 +235,27 @@ class Session {
       });
   }
   canPublish() {
-    return !!this.identity && this.identity !== "anonymous" &&
-      (this.target.organization || this.target.owner === this.identity);
+    return (
+      !!this.identity &&
+      this.identity !== "anonymous" &&
+      (this.target.organization || this.target.owner === this.identity)
+    );
   }
   policies() {
     return this.saved.policyByMode?.[this.mode] ?? [];
   }
   setPolicies(policies: VisibilityPolicy[]) {
-    this.saved.policyByMode = { ...this.saved.policyByMode, [this.mode]: policies };
+    this.saved.policyByMode = {
+      ...this.saved.policyByMode,
+      [this.mode]: policies,
+    };
   }
   privateView(): Layout | null {
-    if (!this.privateOverlay || Date.now() >= this.privateExpires || !this.alive())
+    if (
+      !this.privateOverlay ||
+      Date.now() >= this.privateExpires ||
+      !this.alive()
+    )
       return null;
     const result = applyPrivateLayout(this.remote, this.privateOverlay);
     return result.conflict ? null : result.layout;
@@ -223,12 +266,14 @@ class Session {
     this.privateExpires = 0;
     this.verifiedEditor = false;
     this.privateConflict = false;
-    if (this.mode === "full" || this.mode === "publicEdit") this.mode = "developer";
+    if (this.mode === "full" || this.mode === "publicEdit")
+      this.mode = "developer";
     this.editor.replaceChildren();
     this.render();
   }
   async syncPrivate() {
-    if (!this.identity || this.identity === "anonymous" || !this.alive()) return;
+    if (!this.identity || this.identity === "anonymous" || !this.alive())
+      return;
     const identity = this.identity;
     this.privateOverlay = null;
     this.privateExpires = 0;
@@ -236,12 +281,21 @@ class Session {
     this.notice = tr("checking");
     this.render();
     try {
-      const current = await readPrivateState(this.target, identity, this.abort.signal);
+      const current = await readPrivateState(
+        this.target,
+        identity,
+        this.abort.signal,
+      );
       if (!this.alive()) return;
       this.privateOverlay = asPrivate(current);
       this.privateExpires = Date.now() + 60000;
-      this.privateConflict = applyPrivateLayout(this.remote, this.privateOverlay).conflict;
-      this.notice = tr(this.privateConflict ? "publishConflict" : "privateLoaded");
+      this.privateConflict = applyPrivateLayout(
+        this.remote,
+        this.privateOverlay,
+      ).conflict;
+      this.notice = tr(
+        this.privateConflict ? "publishConflict" : "privateLoaded",
+      );
       this.render();
       if (this.privateView()) this.loadMore();
     } catch {
@@ -254,9 +308,16 @@ class Session {
     if (this.mode === "original") return null;
     if (this.mode === "developer") return this.privateView() ?? this.remote;
     if (this.mode === "publicEdit")
-      return this.verifiedEditor ? (this.saved.publicDraft?.layout ?? this.remote ?? empty()) : null;
+      return this.verifiedEditor
+        ? (this.saved.publicDraft?.layout ?? this.remote ?? empty())
+        : null;
     if (this.mode === "full")
-      return this.verifiedEditor ? (this.saved.fullDraft?.layout ?? this.privateView() ?? this.remote ?? empty()) : null;
+      return this.verifiedEditor
+        ? (this.saved.fullDraft?.layout ??
+            this.privateView() ??
+            this.remote ??
+            empty())
+        : null;
     if (this.mode === "personal") return this.saved.personal ?? empty();
     const local = this.saved.customized;
     return local
@@ -265,10 +326,12 @@ class Session {
   }
   editable() {
     return (
-      !!this.key && (
-        this.mode === "personal" || this.mode === "customized" ||
-        (this.verifiedEditor && this.canPublish() && (this.mode === "full" || this.mode === "publicEdit"))
-      )
+      !!this.key &&
+      (this.mode === "personal" ||
+        this.mode === "customized" ||
+        (this.verifiedEditor &&
+          this.canPublish() &&
+          (this.mode === "full" || this.mode === "publicEdit")))
     );
   }
   change(fn: (layout: Layout) => void) {
@@ -282,9 +345,18 @@ class Session {
 
       if (this.mode === "personal") this.saved.personal = layout;
       else if (this.mode === "publicEdit")
-        this.saved.publicDraft = { base: this.saved.publicDraft?.base ?? validated(this.remote ?? empty()), layout };
+        this.saved.publicDraft = {
+          base:
+            this.saved.publicDraft?.base ?? validated(this.remote ?? empty()),
+          layout,
+        };
       else if (this.mode === "full")
-        this.saved.fullDraft = { base: this.saved.fullDraft?.base ?? validated(this.privateView() ?? this.remote ?? empty()), layout };
+        this.saved.fullDraft = {
+          base:
+            this.saved.fullDraft?.base ??
+            validated(this.privateView() ?? this.remote ?? empty()),
+          layout,
+        };
       else
         this.saved.customized = {
           base: validated(this.remote ?? empty()),
@@ -292,11 +364,18 @@ class Session {
         };
       const previous = new Map(flatten(original.folders).map((f) => [f.id, f]));
       const next = new Map(flatten(layout.folders).map((f) => [f.id, f]));
-      this.setPolicies(this.policies().filter((p) => {
-        const a = previous.get(p.id), b = next.get(p.id);
-        // A public approval is specific to the reviewed metadata.
-        return !!b && (p.visibility !== "public" || (a?.name === b.name && a.description === b.description));
-      }));
+      this.setPolicies(
+        this.policies().filter((p) => {
+          const a = previous.get(p.id),
+            b = next.get(p.id);
+          // A public approval is specific to the reviewed metadata.
+          return (
+            !!b &&
+            (p.visibility !== "public" ||
+              (a?.name === b.name && a.description === b.description))
+          );
+        }),
+      );
       this.persist();
       this.renderTree();
     } catch {
@@ -333,14 +412,19 @@ class Session {
     if ((mode === "full" || mode === "publicEdit") && !this.verifiedEditor) {
       if (!this.canPublish() || !this.identity) return;
       const identity = this.identity;
-      void verifyViewer(this.url, identity, this.abort.signal).then(() => {
-        if (!this.alive()) return;
-        this.verifiedEditor = true;
-        this.privateExpires = Date.now() + 60000;
-        this.switch(mode);
-      }).catch(() => {
-        if (this.alive()) { this.notice = tr("publishBlocked"); this.render(); }
-      });
+      void verifyViewer(this.url, identity, this.abort.signal)
+        .then(() => {
+          if (!this.alive()) return;
+          this.verifiedEditor = true;
+          this.privateExpires = Date.now() + 60000;
+          this.switch(mode);
+        })
+        .catch(() => {
+          if (this.alive()) {
+            this.notice = tr("publishBlocked");
+            this.render();
+          }
+        });
       return;
     }
     if (this.mode !== mode) {
@@ -402,8 +486,16 @@ class Session {
         });
       }),
       button("original", () => this.switch("original")),
-      ...(this.identity && this.identity !== "anonymous" ? [button("syncPrivate", () => { void this.syncPrivate(); })] : []),
-      ...(this.canPublish() ? [button("publishLayout", () => this.publishEditor())] : []),
+      ...(this.identity && this.identity !== "anonymous"
+        ? [
+            button("syncPrivate", () => {
+              void this.syncPrivate();
+            }),
+          ]
+        : []),
+      ...(this.canPublish()
+        ? [button("publishLayout", () => this.publishEditor())]
+        : []),
     );
     if (this.editable())
       this.toolbar.append(
@@ -715,7 +807,12 @@ class Session {
         : "";
     if (this.notice) this.status.textContent += " · " + this.notice;
     if (!layout) return;
-    const result = group(layout, this.mode === "publicEdit" ? this.items.filter((r) => r.public) : this.items),
+    const result = group(
+        layout,
+        this.mode === "publicEdit"
+          ? this.items.filter((r) => r.public)
+          : this.items,
+      ),
       q = this.search.trim().toLowerCase();
     const matches = (r: Repo) =>
       !q ||
@@ -817,9 +914,15 @@ class Session {
     actions.className = "rc-toolbar";
     this.editor.append(feedback, previews, actions);
     const panel = this.editor;
-    const live = () => this.alive() && previews.isConnected && panel.contains(previews);
-    const currentDraft = () => validated(this.layout() ?? this.remote ?? empty());
-    const draw = (parent: HTMLElement, l: Layout, names: ReadonlySet<string>) => {
+    const live = () =>
+      this.alive() && previews.isConnected && panel.contains(previews);
+    const currentDraft = () =>
+      validated(this.layout() ?? this.remote ?? empty());
+    const draw = (
+      parent: HTMLElement,
+      l: Layout,
+      names: ReadonlySet<string>,
+    ) => {
       const visit = (folders: Folder[], into: HTMLElement) => {
         const ul = node("ul");
         for (const f of folders) {
@@ -843,8 +946,12 @@ class Session {
       const published = asPublic(state);
       const publicLayout = this.projection(draft, names);
       if (!live()) throw Error("Page changed");
-      if (this.mode === "publicEdit" && this.saved.publicDraft &&
-          JSON.stringify(this.saved.publicDraft.base) !== JSON.stringify(published ?? empty()))
+      if (
+        this.mode === "publicEdit" &&
+        this.saved.publicDraft &&
+        JSON.stringify(this.saved.publicDraft.base) !==
+          JSON.stringify(published ?? empty())
+      )
         throw Error("Concurrent public update");
       const visible = new Set(this.items.map((r) => r.name.toLowerCase()));
       previews.replaceChildren();
@@ -852,13 +959,25 @@ class Session {
       draw(previews, publicLayout, names);
       const old = flatten(published?.folders ?? []);
       const next = flatten(publicLayout.folders);
-      const memberships = (fs: Folder[]) => new Set(fs.flatMap(f => f.repositories.map(r => f.id + ":" + r.toLowerCase())));
-      const a = memberships(old), b = memberships(next);
-      previews.append(node("p", tr("publishSummary", [
-        String(old.length), String(next.length),
-        String([...b].filter(x => !a.has(x)).length),
-        String([...a].filter(x => !b.has(x)).length),
-      ])));
+      const memberships = (fs: Folder[]) =>
+        new Set(
+          fs.flatMap((f) =>
+            f.repositories.map((r) => f.id + ":" + r.toLowerCase()),
+          ),
+        );
+      const a = memberships(old),
+        b = memberships(next);
+      previews.append(
+        node(
+          "p",
+          tr("publishSummary", [
+            String(old.length),
+            String(next.length),
+            String([...b].filter((x) => !a.has(x)).length),
+            String([...a].filter((x) => !b.has(x)).length),
+          ]),
+        ),
+      );
       const full = node("details");
       full.append(node("summary", tr("privatePreview")));
       draw(full, draft, visible);
@@ -873,21 +992,57 @@ class Session {
       try {
         const v = await prepareView();
         if (!live()) return;
-        if (!confirm(tr(kind === "public" ? "confirmPublicPublish" : "confirmPrivatePublish"))) return;
+        if (
+          !confirm(
+            tr(
+              kind === "public"
+                ? "confirmPublicPublish"
+                : "confirmPrivatePublish",
+            ),
+          )
+        )
+          return;
         if (kind === "public") {
-          const url = await prepare(identity, this.target, v.state, JSON.stringify(v.publicLayout));
+          const url = await prepare(
+            identity,
+            this.target,
+            v.state,
+            JSON.stringify(v.publicLayout),
+          );
           if (live()) location.assign(url);
         } else {
-          const state = await readPrivateState(this.target, identity, this.abort.signal);
+          const state = await readPrivateState(
+            this.target,
+            identity,
+            this.abort.signal,
+          );
           if (!live()) return;
           const old = state.body === null ? null : asPrivate(state);
           if (old && applyPrivateLayout(v.published, old).conflict)
             throw Error("Private base conflict");
-          if (this.saved.fullDraft &&
-              JSON.stringify(this.saved.fullDraft.base) !== JSON.stringify(old ? applyPrivateLayout(v.published, old).layout : v.published ?? empty()))
+          if (
+            this.saved.fullDraft &&
+            JSON.stringify(this.saved.fullDraft.base) !==
+              JSON.stringify(
+                old
+                  ? applyPrivateLayout(v.published, old).layout
+                  : (v.published ?? empty()),
+              )
+          )
             throw Error("Concurrent private update");
-          const full = makePrivateLayout(v.published ?? empty(), v.draft, this.policies().filter(p => flatten(v.draft.folders).some(f => f.id === p.id)));
-          const url = await prepare(identity, this.target, state, JSON.stringify(full));
+          const full = makePrivateLayout(
+            v.published ?? empty(),
+            v.draft,
+            this.policies().filter((p) =>
+              flatten(v.draft.folders).some((f) => f.id === p.id),
+            ),
+          );
+          const url = await prepare(
+            identity,
+            this.target,
+            state,
+            JSON.stringify(full),
+          );
           if (live()) location.assign(url);
         }
       } catch {
@@ -897,24 +1052,61 @@ class Session {
       }
     };
     actions.append(
-      button("preview", () => { void prepareView().catch(() => { if (live()) feedback.textContent = tr("publishBlocked"); }); }),
-      button("publishPublic", () => { void run("public"); }),
-      button("publishPrivate", () => { void run("private"); }),
-      button("saveDraft", () => { this.persist(); feedback.textContent = tr("draftSaved"); }),
+      button("preview", () => {
+        void prepareView().catch(() => {
+          if (live()) feedback.textContent = tr("publishBlocked");
+        });
+      }),
+      button("publishPublic", () => {
+        void run("public");
+      }),
+      button("publishPrivate", () => {
+        void run("private");
+      }),
+      button("saveDraft", () => {
+        this.persist();
+        feedback.textContent = tr("draftSaved");
+      }),
       button("verifyPublic", () => {
-        void verifyPublication(identity, this.target, "public").then(r => { if (live()) feedback.textContent = tr(r); }).catch(() => { if (live()) feedback.textContent = tr("publishBlocked"); });
+        void verifyPublication(identity, this.target, "public")
+          .then((r) => {
+            if (live()) feedback.textContent = tr(r);
+          })
+          .catch(() => {
+            if (live()) feedback.textContent = tr("publishBlocked");
+          });
       }),
       button("verifyPrivate", () => {
-        void verifyPublication(identity, this.target, "private").then(r => { if (live()) feedback.textContent = tr(r); }).catch(() => { if (live()) feedback.textContent = tr("publishBlocked"); });
+        void verifyPublication(identity, this.target, "private")
+          .then((r) => {
+            if (live()) feedback.textContent = tr(r);
+          })
+          .catch(() => {
+            if (live()) feedback.textContent = tr("publishBlocked");
+          });
       }),
       button("cancelPending", () => {
         if (!confirm(tr("confirmCancelPending"))) return;
-        void Promise.all([cancelPublication(identity, this.target, "public"), cancelPublication(identity, this.target, "private")]).then(() => { if (live()) feedback.textContent = tr("noPending"); });
+        void Promise.all([
+          cancelPublication(identity, this.target, "public"),
+          cancelPublication(identity, this.target, "private"),
+        ]).then(() => {
+          if (live()) feedback.textContent = tr("noPending");
+        });
       }),
     );
     for (const kind of ["public", "private"] as const) {
       const d = destination(this.target, kind);
-      const link = node("a", tr(kind === "public" ? "publicTarget" : "privateTarget") + ": " + d.owner + "/" + d.repo + "/" + d.path);
+      const link = node(
+        "a",
+        tr(kind === "public" ? "publicTarget" : "privateTarget") +
+          ": " +
+          d.owner +
+          "/" +
+          d.repo +
+          "/" +
+          d.path,
+      );
       link.href = "https://github.com/" + d.owner + "/" + d.repo;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
@@ -1001,18 +1193,25 @@ class Session {
             .join(" / ");
       }),
       button("copy", () => {
-        void safe().then(s => {
+        void safe().then((s) => {
           if (s === null) return;
           void navigator.clipboard.writeText(s).then(
-            () => { feedback.textContent = tr("copied"); },
-            () => { area.value = s; area.select(); },
+            () => {
+              feedback.textContent = tr("copied");
+            },
+            () => {
+              area.value = s;
+              area.select();
+            },
           );
         });
       }),
       button("download", () => {
-        void safe().then(s => {
+        void safe().then((s) => {
           if (s === null) return;
-          const u = URL.createObjectURL(new Blob([s], { type: "application/json" }));
+          const u = URL.createObjectURL(
+            new Blob([s], { type: "application/json" }),
+          );
           const a = node("a");
           a.href = u;
           a.download = "repository-folders.json";
@@ -1163,7 +1362,8 @@ const lifecycle = window.setInterval(() => {
     active.invalidatePrivate();
   }
   if (
-    (active && (active.url !== location.href || active.identity !== viewer(document))) ||
+    (active &&
+      (active.url !== location.href || active.identity !== viewer(document))) ||
     (!active && targetFromURL(location.href))
   )
     schedule();

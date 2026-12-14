@@ -40,7 +40,9 @@ export function makePrivateLayout(
   layout: Layout,
   visibility: VisibilityPolicy[],
 ): PrivateLayout {
-  return parsePrivateLayout(JSON.stringify({ version: 1, base, layout, visibility }));
+  return parsePrivateLayout(
+    JSON.stringify({ version: 1, base, layout, visibility }),
+  );
 }
 export function applyPrivateLayout(
   publicLayout: Layout | null,

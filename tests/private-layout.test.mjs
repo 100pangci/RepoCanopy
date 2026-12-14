@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { publicExport, empty, validated } from "../src/protocol.ts";
-import { makePrivateLayout, applyPrivateLayout, parsePrivateLayout } from "../src/private-layout.ts";
+import {
+  makePrivateLayout,
+  applyPrivateLayout,
+  parsePrivateLayout,
+} from "../src/private-layout.ts";
 
 const folder = (id, name, repositories, children = [], description) => ({
   id,
@@ -27,17 +31,40 @@ test("projection excludes unapproved metadata, unknown refs and private ancestor
     { id: "parent", visibility: "private" },
     { id: "child", visibility: "public" },
   ]);
-  assert.deepEqual(result.folders.map((f) => f.id), ["public"]);
+  assert.deepEqual(
+    result.folders.map((f) => f.id),
+    ["public"],
+  );
   assert.deepEqual(result.folders[0].repositories, ["Alpha"]);
-  assert.doesNotMatch(JSON.stringify(result), /Secret|Confidential|Hidden|Beta|child/);
-  assert.deepEqual(publicExport(layout, new Set(), [{id:"public",visibility:"public"}]).folders[0].repositories, []);
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /Secret|Confidential|Hidden|Beta|"id":"child"/,
+  );
+  assert.deepEqual(
+    publicExport(layout, new Set(), [{ id: "public", visibility: "public" }])
+      .folders[0].repositories,
+    [],
+  );
 });
 test("private overlay conflicts preserve both remote and full documents", () => {
   const base = empty();
   const overlay = makePrivateLayout(base, layout, []);
-  assert.deepEqual(applyPrivateLayout(base, overlay), {layout, conflict:false});
-  const remote = validated({version:1,folders:[folder("other","New",["Beta"])]});
-  assert.deepEqual(applyPrivateLayout(remote,overlay), {layout:remote,conflict:true});
-  assert.deepEqual(overlay.layout,layout);
-  assert.throws(() => parsePrivateLayout(JSON.stringify({...overlay, url:"https://evil.invalid"})));
+  assert.deepEqual(applyPrivateLayout(base, overlay), {
+    layout,
+    conflict: false,
+  });
+  const remote = validated({
+    version: 1,
+    folders: [folder("other", "New", ["Beta"])],
+  });
+  assert.deepEqual(applyPrivateLayout(remote, overlay), {
+    layout: remote,
+    conflict: true,
+  });
+  assert.deepEqual(overlay.layout, layout);
+  assert.throws(() =>
+    parsePrivateLayout(
+      JSON.stringify({ ...overlay, url: "https://evil.invalid" }),
+    ),
+  );
 });

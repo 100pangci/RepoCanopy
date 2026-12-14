@@ -38,10 +38,11 @@ export const ext = {
         m.kind !== "config" ||
         !account(m.owner) ||
         typeof m.organization !== "boolean" ||
-        targetKey(target) !== targetKey({
-          owner: m.owner,
-          organization: m.organization,
-        })
+        targetKey(target) !==
+          targetKey({
+            owner: m.owner,
+            organization: m.organization,
+          })
       )
         return { value: null };
       // CORS fetch stays credentialless and retains streaming bounds.
@@ -61,8 +62,10 @@ const catalog: Record<string, { message: string }> = language.startsWith("ja")
       ? zhCN
       : en;
 export function tr(key: string, substitutions: string | string[] = []) {
-  const args = typeof substitutions === "string" ? [substitutions] : substitutions;
-  return (catalog[key]?.message ?? key).replace(/\$(\d+)/g, (_, i) =>
-    args[Number(i) - 1] ?? "",
+  const args =
+    typeof substitutions === "string" ? [substitutions] : substitutions;
+  return (catalog[key]?.message ?? key).replace(
+    /\$(\d+)/g,
+    (_, i) => args[Number(i) - 1] ?? "",
   );
 }

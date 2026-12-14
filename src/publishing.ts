@@ -24,11 +24,21 @@ type Task = {
 };
 const TTL = 30 * 60 * 1000;
 const key = (identity: string, target: Target, kind: ConfigKind) =>
-  "publish:v1:" + kind + ":" + identity + ":" + (target.organization ? "org:" : "user:") + target.owner;
+  "publish:v1:" +
+  kind +
+  ":" +
+  identity +
+  ":" +
+  (target.organization ? "org:" : "user:") +
+  target.owner;
 const normalize = (kind: ConfigKind, body: string) =>
-  JSON.stringify(kind === "private" ? parsePrivateLayout(body) : parseLayout(body));
+  JSON.stringify(
+    kind === "private" ? parsePrivateLayout(body) : parseLayout(body),
+  );
 const validIdentity = (identity: string) =>
-  account(identity) && identity !== "anonymous" && viewer(document) === identity;
+  account(identity) &&
+  identity !== "anonymous" &&
+  viewer(document) === identity;
 const stateOf = (t: Task): RemoteState => ({
   ...destination(t.target, t.kind),
   kind: t.kind,
@@ -37,9 +47,10 @@ const stateOf = (t: Task): RemoteState => ({
 });
 async function remote(task: Task) {
   if (!validIdentity(task.identity)) throw Error("Identity changed");
-  const result = task.kind === "private"
-    ? await readPrivateState(task.target, task.identity)
-    : await readPublicState(task.target);
+  const result =
+    task.kind === "private"
+      ? await readPrivateState(task.target, task.identity)
+      : await readPublicState(task.target);
   if (!validIdentity(task.identity) || result.branch !== task.branch)
     throw Error("Identity or branch changed");
   return result;
@@ -49,7 +60,8 @@ async function verifyPublicBody(task: Task) {
   const names = await freshPublicNames(task.target);
   for (const f of flatten(parseLayout(task.body).folders))
     for (const name of f.repositories)
-      if (!names.has(name.toLowerCase())) throw Error("Repository visibility changed");
+      if (!names.has(name.toLowerCase()))
+        throw Error("Repository visibility changed");
 }
 export async function prepare(
   identity: string,
@@ -82,18 +94,28 @@ export async function prepare(
   await ext.storage.local.set({ [key(identity, target, task.kind)]: task });
   return editorURL(stateOf(task));
 }
-async function load(identity: string, target: Target, kind: ConfigKind): Promise<Task | null> {
+async function load(
+  identity: string,
+  target: Target,
+  kind: ConfigKind,
+): Promise<Task | null> {
   const k = key(identity, target, kind);
   try {
     const t = (await ext.storage.local.get(k))[k] as Task | undefined;
     if (!t) return null;
     if (
-      t.version !== 1 || t.identity !== identity || t.kind !== kind ||
-      t.target?.owner !== target.owner || t.target?.organization !== target.organization ||
-      !Number.isFinite(t.created) || Date.now() - t.created > TTL || t.created > Date.now() ||
+      t.version !== 1 ||
+      t.identity !== identity ||
+      t.kind !== kind ||
+      t.target?.owner !== target.owner ||
+      t.target?.organization !== target.organization ||
+      !Number.isFinite(t.created) ||
+      Date.now() - t.created > TTL ||
+      t.created > Date.now() ||
       (t.base !== null && normalize(kind, t.base) !== t.base) ||
       normalize(kind, t.body) !== t.body
-    ) throw Error("Invalid publication");
+    )
+      throw Error("Invalid publication");
     editorURL(stateOf(t));
     return t;
   } catch {
@@ -101,7 +123,11 @@ async function load(identity: string, target: Target, kind: ConfigKind): Promise
     return null;
   }
 }
-export async function verifyPublication(identity: string, target: Target, kind: ConfigKind) {
+export async function verifyPublication(
+  identity: string,
+  target: Target,
+  kind: ConfigKind,
+) {
   const task = await load(identity, target, kind);
   if (!task) return "noPending";
   const current = await remote(task);
@@ -111,28 +137,43 @@ export async function verifyPublication(identity: string, target: Target, kind: 
   }
   return current.body === task.base ? "pendingCommit" : "publishConflict";
 }
-export const cancelPublication = (identity: string, target: Target, kind: ConfigKind) =>
-  ext.storage.local.remove(key(identity, target, kind));
+export const cancelPublication = (
+  identity: string,
+  target: Target,
+  kind: ConfigKind,
+) => ext.storage.local.remove(key(identity, target, kind));
 
 // Native editor fallback: no automatic DOM injection of the payload, and
 // no click on Commit. The user explicitly copies after a fresh target check.
 export async function attachPublishingEditor() {
   const identity = viewer(document);
   const url = location.href;
-  for (const existing of document.querySelectorAll("[data-repocanopy-publish]")) {
-    if (!identity || !validIdentity(identity) || !existing.isConnected) existing.remove();
+  for (const existing of document.querySelectorAll(
+    "[data-repocanopy-publish]",
+  )) {
+    if (!identity || !validIdentity(identity) || !existing.isConnected)
+      existing.remove();
   }
   if (!identity || !validIdentity(identity)) return;
   const parts = new URL(url).pathname.split("/").filter(Boolean);
-  if (parts.length < 4 || !account(parts[0]) || !["edit", "new"].includes(parts[2]))
+  if (
+    parts.length < 4 ||
+    !account(parts[0]) ||
+    !["edit", "new"].includes(parts[2])
+  )
     return;
   const owner = parts[0].toLowerCase();
   const kind = parts[1] === "repocanopy-private" ? "private" : "public";
   for (const organization of [false, true]) {
     const target = { owner, organization };
     const task = await load(identity, target, kind);
-    if (!task || editorURL(stateOf(task)) !== url || location.href !== url ||
-      !validIdentity(identity) || document.querySelector("[data-repocanopy-publish]"))
+    if (
+      !task ||
+      editorURL(stateOf(task)) !== url ||
+      location.href !== url ||
+      !validIdentity(identity) ||
+      document.querySelector("[data-repocanopy-publish]")
+    )
       continue;
     const panel = document.createElement("section");
     panel.dataset.repocanopyPublish = "true";
@@ -148,12 +189,20 @@ export async function attachPublishingEditor() {
       copy.disabled = true;
       try {
         const currentTask = await load(identity, target, kind);
-        if (!currentTask || currentTask.created !== task.created || currentTask.body !== task.body)
+        if (
+          !currentTask ||
+          currentTask.created !== task.created ||
+          currentTask.body !== task.body
+        )
           throw Error("Publication expired");
         const current = await remote(currentTask);
         if (current.body !== currentTask.base) throw Error("Concurrent edit");
         await verifyPublicBody(currentTask);
-        if (location.href !== url || !validIdentity(identity) || !panel.isConnected)
+        if (
+          location.href !== url ||
+          !validIdentity(identity) ||
+          !panel.isConnected
+        )
           throw Error("Page changed");
         const value = JSON.stringify(JSON.parse(currentTask.body), null, 2);
         try {

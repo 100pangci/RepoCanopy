@@ -28,8 +28,16 @@ export function destination(target: Target, kind: ConfigKind) {
   const owner = target.owner.toLowerCase();
   return {
     owner,
-    repo: kind === "private" ? "repocanopy-private" : target.organization ? ".github" : owner,
-    path: kind === "private" || target.organization ? "repository-folders.json" : ".github/repository-folders.json",
+    repo:
+      kind === "private"
+        ? "repocanopy-private"
+        : target.organization
+          ? ".github"
+          : owner,
+    path:
+      kind === "private" || target.organization
+        ? "repository-folders.json"
+        : ".github/repository-folders.json",
   };
 }
 export function branchPath(value: unknown): string {
@@ -46,19 +54,34 @@ const apiRead = (url: string, signal?: AbortSignal, raw = false) =>
     credentials: "omit",
     redirect: "error",
     cache: "no-store",
-    headers: { Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json" },
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
+    headers: {
+      Accept: raw
+        ? "application/vnd.github.raw+json"
+        : "application/vnd.github+json",
+    },
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(12000)])
+      : AbortSignal.timeout(12000),
   });
 export async function freshPublicNames(target: Target, signal?: AbortSignal) {
   const { owner } = destination(target, "public");
   const names = new Set<string>();
   for (let page = 1; page <= 100; page++) {
     const response = await apiRead(
-      API + "/" + (target.organization ? "orgs" : "users") + "/" + owner + "/repos?per_page=100&page=" + page + "&type=public",
+      API +
+        "/" +
+        (target.organization ? "orgs" : "users") +
+        "/" +
+        owner +
+        "/repos?per_page=100&page=" +
+        page +
+        "&type=public",
       signal,
     );
     if (!response.ok) throw Error("Cannot verify repository visibility");
-    const rows: unknown = JSON.parse(await boundedText(response, 4 * 1024 * 1024));
+    const rows: unknown = JSON.parse(
+      await boundedText(response, 4 * 1024 * 1024),
+    );
     if (!Array.isArray(rows) || rows.length > 100)
       throw Error("Unrecognized public inventory");
     for (const r of rows) {
@@ -79,7 +102,10 @@ export async function readPublicState(
   signal?: AbortSignal,
 ): Promise<RemoteState> {
   const d = destination(target, "public");
-  const response = await apiRead(API + "/repos/" + d.owner + "/" + d.repo, signal);
+  const response = await apiRead(
+    API + "/repos/" + d.owner + "/" + d.repo,
+    signal,
+  );
   if (!response.ok) throw Error("Public configuration repository unavailable");
   const meta = JSON.parse(await boundedText(response, 128 * 1024));
   if (
@@ -90,8 +116,12 @@ export async function readPublicState(
     throw Error("Unverified public repository");
   branchPath(meta.default_branch);
   const file = await apiRead(configurationURL(target), signal, true);
-  if (file.status !== 404 && !file.ok) throw Error("Public configuration unavailable");
-  const body = file.status === 404 ? null : JSON.stringify(parseLayout(await boundedText(file, LIMIT.bytes)));
+  if (file.status !== 404 && !file.ok)
+    throw Error("Public configuration unavailable");
+  const body =
+    file.status === 404
+      ? null
+      : JSON.stringify(parseLayout(await boundedText(file, LIMIT.bytes)));
   return { ...d, kind: "public", branch: meta.default_branch, body };
 }
 
@@ -103,9 +133,12 @@ async function webPage(path: string, identity: string, signal?: AbortSignal) {
     credentials: "same-origin",
     redirect: "error",
     cache: "no-store",
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(12000)])
+      : AbortSignal.timeout(12000),
   });
-  if (!response.ok || response.url !== url) throw Error("GitHub page unavailable");
+  if (!response.ok || response.url !== url)
+    throw Error("GitHub page unavailable");
   const doc = new DOMParser().parseFromString(
     await boundedText(response, 8 * 1024 * 1024),
     "text/html",
@@ -117,13 +150,16 @@ function privateProof(doc: Document, owner: string, repo: string) {
   const meta = (name: string) =>
     doc.querySelector('meta[name="' + name + '"]')?.getAttribute("content");
   if (
-    meta("octolytics-dimension-repository_nwo")?.toLowerCase() !== owner + "/" + repo ||
+    meta("octolytics-dimension-repository_nwo")?.toLowerCase() !==
+      owner + "/" + repo ||
     meta("octolytics-dimension-repository_public") !== "false"
   )
     throw Error("Private repository visibility not verified");
 }
 function embeddedCode(doc: Document) {
-  const raw = doc.querySelector('react-app[app-name="react-code-view"] script[data-target="react-app.embeddedData"][type="application/json"]')?.textContent;
+  const raw = doc.querySelector(
+    'react-app[app-name="react-code-view"] script[data-target="react-app.embeddedData"][type="application/json"]',
+  )?.textContent;
   if (!raw || new TextEncoder().encode(raw).length > 4 * 1024 * 1024)
     throw Error("Unrecognized GitHub code page");
   const data = JSON.parse(raw);
@@ -145,7 +181,12 @@ export async function readPrivateState(
   // Public=false alone could describe an internal repository. Require
   // a positive private visibility indicator from the repository header.
   const header = doc.querySelector("#repository-container-header");
-  if (!header || ![...header.querySelectorAll(".Label")].some((el) => el.textContent?.trim() === "Private"))
+  if (
+    !header ||
+    ![...header.querySelectorAll(".Label")].some(
+      (el) => el.textContent?.trim() === "Private",
+    )
+  )
     throw Error("Private visibility not confirmed");
   const branch = data.repo?.defaultBranch;
   const encoded = branchPath(branch);
@@ -156,10 +197,14 @@ export async function readPrivateState(
     Array.isArray(data.tree.items) &&
     Number.isInteger(data.tree.totalCount) &&
     data.tree.items.length === data.tree.totalCount &&
-    !data.tree.items.some((item: {name?: string}) => item.name === d.path)
+    !data.tree.items.some((item: { name?: string }) => item.name === d.path)
   )
     return { ...d, kind: "private", branch, body: null };
-  const blob = await webPage(root + "/blob/" + encoded + "/" + d.path, identity, signal);
+  const blob = await webPage(
+    root + "/blob/" + encoded + "/" + d.path,
+    identity,
+    signal,
+  );
   privateProof(blob, d.owner, d.repo);
   const payload = embeddedCode(blob);
   if (payload.path !== d.path || payload.refInfo?.name !== branch)
@@ -172,7 +217,8 @@ export async function readPrivateState(
   return { ...d, kind: "private", branch, body };
 }
 export function asPrivate(state: RemoteState): PrivateLayout {
-  if (state.kind !== "private" || state.body === null) throw Error("No private configuration");
+  if (state.kind !== "private" || state.body === null)
+    throw Error("No private configuration");
   return parsePrivateLayout(state.body);
 }
 export function asPublic(state: RemoteState): Layout | null {
@@ -187,7 +233,11 @@ export function editorURL(state: RemoteState): string {
     : root + "/edit/" + branch + "/" + state.path;
 }
 
-export async function verifyViewer(url: string, identity: string, signal?: AbortSignal) {
+export async function verifyViewer(
+  url: string,
+  identity: string,
+  signal?: AbortSignal,
+) {
   if (!account(identity) || !targetFromURL(url) || location.href !== url)
     throw Error("Invalid session check");
   const u = new URL(url);
