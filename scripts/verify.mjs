@@ -35,3 +35,19 @@ for (const b of ["chromium", "firefox"]) {
 console.log(
   "Manifest, permissions, localization and static security checks passed",
 );
+
+const userscript = readFileSync("dist/RepoCanopy.user.js", "utf8");
+assert.ok(userscript.startsWith("// ==UserScript=="));
+assert.deepEqual(
+  [...userscript.matchAll(/^\/\/ @grant (.+)$/gm)].map((m) => m[1]),
+  ["GM_getValue", "GM_setValue", "GM_deleteValue"],
+);
+assert.deepEqual(
+  [...userscript.matchAll(/^\/\/ @match (.+)$/gm)].map((m) => m[1]),
+  ["https://github.com/*"],
+);
+assert.doesNotMatch(userscript, /^\/\/ @(require|resource|connect)\s/m);
+assert.doesNotMatch(
+  userscript,
+  /\beval\s*\(|\bnew Function\s*\(|\.innerHTML\s*=|insertAdjacentHTML\s*\(/,
+);

@@ -151,5 +151,128 @@
   },
   "showMore": {
     "message": "Show more repositories"
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "redo": {
+    "message": "Redo"
+  },
+  "folderVisibility": {
+    "message": "Folder visibility"
+  },
+  "visibility_auto": {
+    "message": "Automatic (previously public metadata only)"
+  },
+  "visibility_public": {
+    "message": "Public"
+  },
+  "visibility_private": {
+    "message": "Private"
+  },
+  "confirmPublicFolder": {
+    "message": "Publish this folder name, ID and description? Review them for private information."
+  },
+  "removeMembership": {
+    "message": "Remove from this folder"
+  },
+  "publicEdit": {
+    "message": "Public layout editing"
+  },
+  "full": {
+    "message": "Full layout editing"
+  },
+  "syncPrivate": {
+    "message": "Try private sync"
+  },
+  "checking": {
+    "message": "Checking GitHub…"
+  },
+  "privateLoaded": {
+    "message": "Private layout loaded (experimental; temporary)"
+  },
+  "privateUnavailable": {
+    "message": "Private layout unavailable. Open its native repository or import a local layout."
+  },
+  "publishLayout": {
+    "message": "Publish layout"
+  },
+  "publishIntro": {
+    "message": "Preview and review the public and full layouts. Repository visibility will be rechecked before publication."
+  },
+  "publicPreview": {
+    "message": "Public Preview"
+  },
+  "privatePreview": {
+    "message": "Private Preview"
+  },
+  "publishSummary": {
+    "message": "Folders: $1 → $2; memberships added: $3; removed: $4"
+  },
+  "previewReady": {
+    "message": "Visibility checked. Review all public folder metadata; previous Git history may retain old private names."
+  },
+  "confirmPublicPublish": {
+    "message": "Publish the reviewed public layout using GitHub’s editor?"
+  },
+  "confirmPrivatePublish": {
+    "message": "Prepare the full layout for the verified private repository?"
+  },
+  "publishPublic": {
+    "message": "Publish public"
+  },
+  "publishPrivate": {
+    "message": "Publish private"
+  },
+  "saveDraft": {
+    "message": "Save local draft"
+  },
+  "draftSaved": {
+    "message": "Draft saved locally"
+  },
+  "verifyPublic": {
+    "message": "Verify public publication"
+  },
+  "verifyPrivate": {
+    "message": "Verify private publication"
+  },
+  "published": {
+    "message": "Published and verified"
+  },
+  "pendingCommit": {
+    "message": "Awaiting your GitHub commit"
+  },
+  "publishConflict": {
+    "message": "Remote configuration changed; review conflict before retrying"
+  },
+  "noPending": {
+    "message": "No pending publication"
+  },
+  "publishBlocked": {
+    "message": "Publication blocked: identity, permission, visibility, remote version, or network could not be verified."
+  },
+  "nativeCommitGuide": {
+    "message": "Copy the prepared configuration after a fresh target check, paste into GitHub’s editor and confirm Commit yourself. Return to the repository list to verify."
+  },
+  "copyPrepared": {
+    "message": "Copy prepared configuration"
+  },
+  "cancelPending": {
+    "message": "Cancel pending publication"
+  },
+  "confirmCancelPending": {
+    "message": "Cancel both pending publication tasks?"
+  },
+  "publicTarget": {
+    "message": "Public target"
+  },
+  "privateTarget": {
+    "message": "Private target"
+  },
+  "createRepoGuide": {
+    "message": "Create a missing repository on GitHub (private target must be Private)"
+  },
+  "manualCopy": {
+    "message": "Copy this verified configuration into the native GitHub editor."
   }
 }

@@ -151,5 +151,128 @@
   },
   "showMore": {
     "message": "さらに表示"
+  },
+  "undo": {
+    "message": "元に戻す"
+  },
+  "redo": {
+    "message": "やり直す"
+  },
+  "folderVisibility": {
+    "message": "フォルダーの公開範囲"
+  },
+  "visibility_auto": {
+    "message": "自動（公開済みメタデータのみ）"
+  },
+  "visibility_public": {
+    "message": "公開"
+  },
+  "visibility_private": {
+    "message": "非公開"
+  },
+  "confirmPublicFolder": {
+    "message": "このフォルダーの名前、ID、説明を公開しますか？機密情報がないことを確認してください。"
+  },
+  "removeMembership": {
+    "message": "このフォルダーから削除"
+  },
+  "publicEdit": {
+    "message": "公開レイアウトの編集"
+  },
+  "full": {
+    "message": "完全レイアウトの編集"
+  },
+  "syncPrivate": {
+    "message": "非公開同期を試す"
+  },
+  "checking": {
+    "message": "GitHub を確認中…"
+  },
+  "privateLoaded": {
+    "message": "非公開レイアウトを読み込みました（試験的、一時表示）"
+  },
+  "privateUnavailable": {
+    "message": "非公開レイアウトを取得できません。リポジトリを開くかローカルレイアウトをインポートしてください。"
+  },
+  "publishLayout": {
+    "message": "レイアウトを公開"
+  },
+  "publishIntro": {
+    "message": "公開・完全レイアウトを確認します。公開前にリポジトリの公開範囲を再確認します。"
+  },
+  "publicPreview": {
+    "message": "公開プレビュー"
+  },
+  "privatePreview": {
+    "message": "非公開プレビュー"
+  },
+  "publishSummary": {
+    "message": "フォルダー：$1 → $2、追加した分類：$3、削除：$4"
+  },
+  "previewReady": {
+    "message": "公開範囲を確認しました。フォルダーのメタデータを確認してください。Git の履歴に古い名前が残ることがあります。"
+  },
+  "confirmPublicPublish": {
+    "message": "確認済みの公開レイアウトを GitHub エディターで公開しますか？"
+  },
+  "confirmPrivatePublish": {
+    "message": "確認済みの非公開リポジトリに完全レイアウトを準備しますか？"
+  },
+  "publishPublic": {
+    "message": "公開設定を公開"
+  },
+  "publishPrivate": {
+    "message": "非公開設定を公開"
+  },
+  "saveDraft": {
+    "message": "ローカル下書きを保存"
+  },
+  "draftSaved": {
+    "message": "下書きをローカルに保存しました"
+  },
+  "verifyPublic": {
+    "message": "公開設定を検証"
+  },
+  "verifyPrivate": {
+    "message": "非公開設定を検証"
+  },
+  "published": {
+    "message": "公開・検証済み"
+  },
+  "pendingCommit": {
+    "message": "GitHub でのコミット待ち"
+  },
+  "publishConflict": {
+    "message": "リモート設定が変更されました。競合を確認してください。"
+  },
+  "noPending": {
+    "message": "公開待ちの設定はありません"
+  },
+  "publishBlocked": {
+    "message": "公開を中止しました。本人確認、権限、公開範囲、リモートバージョン、ネットワークを確認してください。"
+  },
+  "nativeCommitGuide": {
+    "message": "対象を再確認して設定をコピーし、GitHub エディターに貼り付けて自分でコミットしてください。一覧に戻って検証できます。"
+  },
+  "copyPrepared": {
+    "message": "準備済みの設定をコピー"
+  },
+  "cancelPending": {
+    "message": "公開をキャンセル"
+  },
+  "confirmCancelPending": {
+    "message": "両方の公開待ち設定をキャンセルしますか？"
+  },
+  "publicTarget": {
+    "message": "公開先"
+  },
+  "privateTarget": {
+    "message": "非公開先"
+  },
+  "createRepoGuide": {
+    "message": "GitHub で不足するリポジトリを作成（非公開先は Private に設定）"
+  },
+  "manualCopy": {
+    "message": "確認済みの設定を GitHub エディターにコピーしてください。"
   }
 }

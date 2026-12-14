@@ -11,3 +11,11 @@ Private repository names never become public export references. Uninstalling
 removes extension storage according to the browser's own rules. The extension
 does not synchronize private data or write to GitHub. Publishing is a manual
 action by the user.
+
+Userscript drafts and pending publications use the script manager's isolated
+storage. Extension drafts use extension-local storage, never browser sync.
+Private remote configuration is held temporarily in the current page's
+isolated runtime and cleared on focus, visibility changes or expiry. The
+private publication task is stored separately from public tasks and expires
+after 30 minutes. Explicit clipboard copy may expose the selected content to
+your operating system clipboard; only paste it into the verified target.

@@ -38,3 +38,19 @@ Firefox：打开 about:debugging#/runtime/this-firefox，临时加载 manifest.j
 Node 24，npm ci；执行 npm run check、npm test、npm run package、npm run verify。
 产物在 dist/ 和 artifacts/，不含运行时依赖。协议实现独立于浏览器，其他客户端
 可直接依据 spec/ 实现。项目使用 MPL-2.0。
+
+## 用户脚本
+
+发行包包含自包含的 `RepoCanopy.user.js`，使用脚本管理器隔离存储，
+与扩展共享核心代码。公开配置使用无凭据原生 Fetch，无跨站特权请求权限。
+Tampermonkey 和 Violentmonkey 实际安装测试尚待完成。
+
+## 编辑与发布（开发分支）
+
+在仓库页面选择公开布局编辑或完整布局编辑，在文件夹操作菜单设置可见性。
+新建或修改的文件夹元数据必须明确批准公开。点击发布布局，重新确认公开仓库，
+检查两棵预览树；分别准备公开或私有发布，进入 GitHub 原生编辑器后主动复制、
+粘贴并确认提交，再回到仓库列表验证。保存草稿不等于发布。配置仓库缺失时，
+先使用 GitHub 原生创建页面。私有读取仍为显式试验功能，任何验证失败都回退；
+尚未宣称自动私有同步和原生编辑器自动填充已完成。必要时先通过 GitHub 建立
+初始私有配置。

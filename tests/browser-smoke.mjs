@@ -35,9 +35,27 @@ try {
       ),
     });
   });
-  await context.route("https://api.github.com/**", (route) =>
-    route.fulfill({ status: 404, body: "" }),
-  );
+  await context.route("https://api.github.com/**", (route) => {
+    const url = new URL(route.request().url());
+    const headers = {
+      "access-control-allow-origin": "*",
+      "content-type": "application/json",
+    };
+    if (url.pathname === "/users/alice/repos")
+      return route.fulfill({
+        status: 200,
+        headers,
+        body: JSON.stringify(
+          ["Alpha", "Beta"].map((name) => ({
+            name,
+            private: false,
+            visibility: "public",
+            owner: { login: "alice" },
+          })),
+        ),
+      });
+    return route.fulfill({ status: 404, headers, body: "" });
+  });
   const page = context.pages()[0] || (await context.newPage());
   await page.goto("https://github.com/alice?tab=repositories");
   await page.locator(".rc-toolbar select").waitFor({ timeout: 30000 });
@@ -72,7 +90,13 @@ try {
       .count(),
     1,
   );
+  await page.locator(".rc-menu summary").click();
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".rc-menu select").selectOption("public", { force: true });
   await page.getByRole("button", { name: "JSON / Publish" }).click();
+  await page.waitForFunction(() =>
+    document.querySelector(".rc-root textarea")?.value.includes("Alpha"),
+  );
   assert.equal(
     JSON.parse(await page.locator(".rc-root textarea").inputValue()).folders[0]
       .repositories[0],

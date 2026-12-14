@@ -151,5 +151,128 @@
   },
   "showMore": {
     "message": "显示更多仓库"
+  },
+  "undo": {
+    "message": "撤销"
+  },
+  "redo": {
+    "message": "重做"
+  },
+  "folderVisibility": {
+    "message": "文件夹可见性"
+  },
+  "visibility_auto": {
+    "message": "自动（仅已公开元数据）"
+  },
+  "visibility_public": {
+    "message": "公开"
+  },
+  "visibility_private": {
+    "message": "私有"
+  },
+  "confirmPublicFolder": {
+    "message": "允许公开此文件夹的名称、ID 和描述？请检查其中的隐私信息。"
+  },
+  "removeMembership": {
+    "message": "从此文件夹移除"
+  },
+  "publicEdit": {
+    "message": "公开布局编辑"
+  },
+  "full": {
+    "message": "完整布局编辑"
+  },
+  "syncPrivate": {
+    "message": "尝试私有同步"
+  },
+  "checking": {
+    "message": "正在检查 GitHub…"
+  },
+  "privateLoaded": {
+    "message": "私有布局已读取（试验功能，临时显示）"
+  },
+  "privateUnavailable": {
+    "message": "私有布局不可用。请打开原生配置仓库或导入本地布局。"
+  },
+  "publishLayout": {
+    "message": "发布布局"
+  },
+  "publishIntro": {
+    "message": "预览并审查公开和完整布局，发布前将重新确认仓库可见性。"
+  },
+  "publicPreview": {
+    "message": "公开预览"
+  },
+  "privatePreview": {
+    "message": "私有预览"
+  },
+  "publishSummary": {
+    "message": "文件夹：$1 → $2；新增分类关系：$3；移除：$4"
+  },
+  "previewReady": {
+    "message": "已检查可见性。请审查公开文件夹元数据；历史 Git 提交可能保留旧仓库名称。"
+  },
+  "confirmPublicPublish": {
+    "message": "通过 GitHub 编辑器发布已审查的公开布局？"
+  },
+  "confirmPrivatePublish": {
+    "message": "为已验证的私有仓库准备完整布局？"
+  },
+  "publishPublic": {
+    "message": "发布公开配置"
+  },
+  "publishPrivate": {
+    "message": "发布私有配置"
+  },
+  "saveDraft": {
+    "message": "保存本地草稿"
+  },
+  "draftSaved": {
+    "message": "草稿已本地保存"
+  },
+  "verifyPublic": {
+    "message": "验证公开发布"
+  },
+  "verifyPrivate": {
+    "message": "验证私有发布"
+  },
+  "published": {
+    "message": "已发布并验证"
+  },
+  "pendingCommit": {
+    "message": "等待你在 GitHub 提交"
+  },
+  "publishConflict": {
+    "message": "远程配置已变化，请先处理冲突"
+  },
+  "noPending": {
+    "message": "没有待发布任务"
+  },
+  "publishBlocked": {
+    "message": "发布被阻止：身份、权限、可见性、远程版本或网络未通过验证。"
+  },
+  "nativeCommitGuide": {
+    "message": "重新验证目标后复制配置，粘贴到 GitHub 编辑器并自行确认 Commit。返回仓库列表验证。"
+  },
+  "copyPrepared": {
+    "message": "复制待发布配置"
+  },
+  "cancelPending": {
+    "message": "取消待发布任务"
+  },
+  "confirmCancelPending": {
+    "message": "取消两种待发布任务？"
+  },
+  "publicTarget": {
+    "message": "公开目标"
+  },
+  "privateTarget": {
+    "message": "私有目标"
+  },
+  "createRepoGuide": {
+    "message": "在 GitHub 创建缺失仓库（私有目标必须设为 Private）"
+  },
+  "manualCopy": {
+    "message": "将已验证的配置复制到 GitHub 原生编辑器。"
   }
 }

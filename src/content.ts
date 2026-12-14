@@ -5,6 +5,8 @@ import {
   flatten,
   group,
   publicExport,
+  validatePolicies,
+  type VisibilityPolicy,
   localKey,
   targetFromURL,
   mergeLayouts,
@@ -15,6 +17,29 @@ import {
 } from "./protocol.ts";
 import { ext, tr } from "./browser.ts";
 import {
+  applyPrivateLayout,
+  makePrivateLayout,
+  type PrivateLayout,
+} from "./private-layout.ts";
+import {
+  asPrivate,
+  asPublic,
+  destination,
+  freshPublicNames,
+  readPrivateState,
+  readPublicState,
+  readPublicLayout,
+  verifyViewer,
+  type ConfigKind,
+} from "./remote-layout.ts";
+import {
+  attachPublishingEditor,
+  clearPublishingEditor,
+  cancelPublication,
+  prepare,
+  verifyPublication,
+} from "./publishing.ts";
+import {
   readPage,
   viewer,
   safeCard,
@@ -22,11 +47,21 @@ import {
   type Page,
   type Repo,
 } from "./github.ts";
-type Mode = "developer" | "personal" | "customized" | "original";
+type Mode =
+  | "developer"
+  | "personal"
+  | "customized"
+  | "original"
+  | "publicEdit"
+  | "full";
+type Draft = { base: Layout; layout: Layout; privateDerived?: boolean };
 type Saved = {
   personal?: Layout;
   customized?: { base: Layout; layout: Layout };
   mode?: Mode;
+  publicDraft?: Draft;
+  fullDraft?: Draft;
+  policyByMode?: Partial<Record<Mode, VisibilityPolicy[]>>;
 };
 const node = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -47,6 +82,8 @@ const allowedModes: Mode[] = [
   "personal",
   "customized",
   "original",
+  "publicEdit",
+  "full",
 ];
 class Session {
   abort = new AbortController();
@@ -56,6 +93,13 @@ class Session {
   editor = node("div");
   status = node("p");
   remote: Layout | null = null;
+  privateOverlay: PrivateLayout | null = null;
+  privateExpires = 0;
+  editorExpires = 0;
+  privateConflict = false;
+  verifiedEditor = false;
+  notice = "";
+  publishingBusy = false;
   saved: Saved = {};
   mode: Mode = "developer";
   items: Repo[] = [];
@@ -67,6 +111,8 @@ class Session {
   drag: { kind: "repo" | "folder"; id: string } | null = null;
   key: string | null;
   waiting = false;
+  undoStack: Saved[] = [];
+  redoStack: Saved[] = [];
   writeQueue = Promise.resolve();
   constructor(
     readonly target: Target,
@@ -94,6 +140,8 @@ class Session {
   }
   dispose() {
     this.abort.abort();
+    this.privateOverlay = null;
+    this.privateExpires = 0;
     this.root.remove();
   }
   async load() {
@@ -110,7 +158,34 @@ class Session {
               base: validated(s.customized.base),
               layout: validated(s.customized.layout),
             };
-          if (s.mode && allowedModes.includes(s.mode)) this.mode = s.mode;
+
+          // Owner drafts are restored only after an explicit identity check.
+          if (s.publicDraft)
+            this.saved.publicDraft = {
+              base: validated(s.publicDraft.base),
+              layout: validated(s.publicDraft.layout),
+            };
+          if (s.fullDraft)
+            this.saved.fullDraft = {
+              base: validated(s.fullDraft.base),
+              layout: validated(s.fullDraft.layout),
+              privateDerived: s.fullDraft.privateDerived !== false,
+            };
+          if (
+            s.mode &&
+            ["developer", "personal", "customized", "original"].includes(s.mode)
+          )
+            this.mode = s.mode;
+          const policies: Saved["policyByMode"] = {};
+          for (const [mode, layout] of [
+            ["personal", this.saved.personal],
+            ["customized", this.saved.customized?.layout],
+            ["publicEdit", this.saved.publicDraft?.layout],
+            ["full", this.saved.fullDraft?.layout],
+          ] as const)
+            if (layout && s.policyByMode?.[mode])
+              policies[mode] = validatePolicies(s.policyByMode[mode], layout);
+          this.saved.policyByMode = policies;
         }
       } catch {}
     if (!this.alive()) return;
@@ -163,9 +238,94 @@ class Session {
         if (this.alive()) this.status.textContent = tr("storageError");
       });
   }
+  canPublish() {
+    return (
+      !!this.identity &&
+      this.identity !== "anonymous" &&
+      (this.target.organization || this.target.owner === this.identity)
+    );
+  }
+  policies() {
+    return this.saved.policyByMode?.[this.mode] ?? [];
+  }
+  setPolicies(policies: VisibilityPolicy[]) {
+    this.saved.policyByMode = {
+      ...this.saved.policyByMode,
+      [this.mode]: policies,
+    };
+  }
+  privateView(): Layout | null {
+    if (
+      !this.privateOverlay ||
+      Date.now() >= this.privateExpires ||
+      !this.alive()
+    )
+      return null;
+    const result = applyPrivateLayout(this.remote, this.privateOverlay);
+    return result.conflict ? null : result.layout;
+  }
+  invalidatePrivate() {
+    if (!this.privateOverlay && !this.verifiedEditor) return;
+    this.privateOverlay = null;
+    this.privateExpires = 0;
+    this.editorExpires = 0;
+    this.verifiedEditor = false;
+    this.privateConflict = false;
+    if (this.mode === "full" || this.mode === "publicEdit")
+      this.mode = "developer";
+    this.editor.replaceChildren();
+    this.render();
+  }
+  async syncPrivate() {
+    if (!this.identity || this.identity === "anonymous" || !this.alive())
+      return;
+    const identity = this.identity;
+    this.privateOverlay = null;
+    this.privateExpires = 0;
+    this.privateConflict = false;
+    this.notice = tr("checking");
+    this.render();
+    try {
+      const current = await readPrivateState(
+        this.target,
+        identity,
+        this.abort.signal,
+      );
+      if (!this.alive()) return;
+      this.remote = await readPublicLayout(this.target, this.abort.signal);
+      if (!this.alive()) return;
+      this.privateOverlay = asPrivate(current);
+      this.privateExpires = Date.now() + 60000;
+      this.privateConflict = applyPrivateLayout(
+        this.remote,
+        this.privateOverlay,
+      ).conflict;
+      this.notice = tr(
+        this.privateConflict ? "publishConflict" : "privateLoaded",
+      );
+      this.render();
+      if (this.privateView()) this.loadMore();
+    } catch {
+      if (!this.alive()) return;
+      this.notice = tr("privateUnavailable");
+      this.render();
+    }
+  }
   layout(): Layout | null {
     if (this.mode === "original") return null;
-    if (this.mode === "developer") return this.remote;
+    if (this.mode === "developer") return this.privateView() ?? this.remote;
+    if (this.mode === "publicEdit")
+      return this.verifiedEditor
+        ? (this.saved.publicDraft?.layout ?? this.remote ?? empty())
+        : null;
+    if (this.mode === "full")
+      return this.verifiedEditor &&
+        (!this.saved.fullDraft?.privateDerived || this.privateView())
+        ? (this.saved.fullDraft?.layout ??
+            this.privateView() ??
+            this.remote ??
+            empty())
+        : null;
     if (this.mode === "personal") return this.saved.personal ?? empty();
     const local = this.saved.customized;
     return local
@@ -174,29 +334,138 @@ class Session {
   }
   editable() {
     return (
-      !!this.key && (this.mode === "personal" || this.mode === "customized")
+      !!this.key &&
+      (this.mode === "personal" ||
+        this.mode === "customized" ||
+        (this.verifiedEditor &&
+          this.canPublish() &&
+          (this.mode === "full" || this.mode === "publicEdit")))
     );
   }
   change(fn: (layout: Layout) => void) {
     if (!this.editable() || !this.alive()) return;
     try {
-      const draft = validated(this.layout() ?? empty());
+      const original = validated(this.layout() ?? empty());
+      const draft = validated(original);
       fn(draft);
       const layout = validated(draft);
+      this.remember();
+
       if (this.mode === "personal") this.saved.personal = layout;
+      else if (this.mode === "publicEdit")
+        this.saved.publicDraft = {
+          base:
+            this.saved.publicDraft?.base ?? validated(this.remote ?? empty()),
+          layout,
+        };
+      else if (this.mode === "full")
+        this.saved.fullDraft = {
+          base:
+            this.saved.fullDraft?.base ??
+            validated(this.privateView() ?? this.remote ?? empty()),
+          privateDerived:
+            this.saved.fullDraft?.privateDerived === true ||
+            !!this.privateView(),
+          layout,
+        };
       else
         this.saved.customized = {
           base: validated(this.remote ?? empty()),
           layout,
         };
+      const previous = new Map(flatten(original.folders).map((f) => [f.id, f]));
+      const next = new Map(flatten(layout.folders).map((f) => [f.id, f]));
+      this.setPolicies(
+        this.policies().filter((p) => {
+          const a = previous.get(p.id),
+            b = next.get(p.id);
+          // A public approval is specific to the reviewed metadata.
+          return (
+            !!b &&
+            (p.visibility !== "public" ||
+              (a?.name === b.name && a.description === b.description))
+          );
+        }),
+      );
       this.persist();
       this.renderTree();
     } catch {
       this.status.textContent = tr("invalid");
     }
   }
+  remember() {
+    this.undoStack.push(structuredClone(this.saved));
+    if (this.undoStack.length > 50) this.undoStack.shift();
+    this.redoStack = [];
+  }
+  history(undo: boolean) {
+    if (!this.editable() || !this.alive()) return;
+    const from = undo ? this.undoStack : this.redoStack;
+    const to = undo ? this.redoStack : this.undoStack;
+    const previous = from.pop();
+    if (!previous) return;
+    to.push(structuredClone(this.saved));
+    this.saved = previous;
+    this.persist();
+    this.render();
+  }
+  projection(
+    layout: Layout,
+    knownPublic: ReadonlySet<string>,
+    published = this.remote ?? empty(),
+  ) {
+    const source = new Map(
+      flatten((this.layout() ?? empty()).folders).map((f) => [f.id, f]),
+    );
+    const candidate = new Map(flatten(layout.folders).map((f) => [f.id, f]));
+    return publicExport(
+      layout,
+      knownPublic,
+      this.policies().filter((p) => {
+        const a = source.get(p.id),
+          b = candidate.get(p.id);
+        return (
+          !!b &&
+          (p.visibility !== "public" ||
+            (a?.name === b.name && a.description === b.description))
+        );
+      }),
+      published,
+    );
+  }
   switch(mode: Mode) {
     if (!this.key && (mode === "personal" || mode === "customized")) return;
+    if (
+      mode === "full" &&
+      this.saved.fullDraft?.privateDerived &&
+      !this.privateView()
+    ) {
+      this.notice = tr("privateUnavailable");
+      this.render();
+      return;
+    }
+    if ((mode === "full" || mode === "publicEdit") && !this.verifiedEditor) {
+      if (!this.canPublish() || !this.identity) return;
+      const identity = this.identity;
+      void verifyViewer(this.url, identity, this.abort.signal)
+        .then(() => {
+          if (!this.alive()) return;
+          this.verifiedEditor = true;
+          this.editorExpires = Date.now() + 60000;
+          this.switch(mode);
+        })
+        .catch(() => {
+          if (this.alive()) {
+            this.notice = tr("publishBlocked");
+            this.render();
+          }
+        });
+      return;
+    }
+    if (this.mode !== mode) {
+      this.undoStack = [];
+      this.redoStack = [];
+    }
     this.mode = mode;
     this.selection.clear();
     this.persist();
@@ -214,7 +483,8 @@ class Session {
       const option = node("option", tr(mode));
       option.value = mode;
       option.disabled =
-        !this.key && (mode === "personal" || mode === "customized");
+        (!this.key && (mode === "personal" || mode === "customized")) ||
+        ((mode === "full" || mode === "publicEdit") && !this.canPublish());
       select.append(option);
     }
     select.value = this.mode;
@@ -251,16 +521,31 @@ class Session {
         });
       }),
       button("original", () => this.switch("original")),
+      ...(this.identity && this.identity !== "anonymous"
+        ? [
+            button("syncPrivate", () => {
+              void this.syncPrivate();
+            }),
+          ]
+        : []),
+      ...(this.canPublish()
+        ? [button("publishLayout", () => this.publishEditor())]
+        : []),
     );
     if (this.editable())
       this.toolbar.append(
         button("newFolder", () => this.create(null)),
+        button("undo", () => this.history(true)),
+        button("redo", () => this.history(false)),
         button("moveSelected", () => this.moveSelected()),
         button("importExport", () => this.configEditor()),
         button("reset", () => {
           if (confirm(tr("confirmReset"))) {
             if (this.mode === "personal") delete this.saved.personal;
+            else if (this.mode === "publicEdit") delete this.saved.publicDraft;
+            else if (this.mode === "full") delete this.saved.fullDraft;
             else delete this.saved.customized;
+            this.setPolicies([]);
             this.switch("developer");
           }
         }),
@@ -376,6 +661,32 @@ class Session {
           else delete target.description;
         });
     });
+    const policy = node("select");
+    policy.setAttribute("aria-label", tr("folderVisibility"));
+    for (const value of ["auto", "public", "private"] as const) {
+      const option = node("option", tr("visibility_" + value));
+      option.value = value;
+      policy.append(option);
+    }
+    policy.value =
+      this.policies().find((p) => p.id === f.id)?.visibility ?? "auto";
+    policy.onchange = () => {
+      if (!this.alive() || !this.editable()) return;
+      const value = policy.value;
+      if (value !== "auto" && value !== "public" && value !== "private") return;
+      if (value === "public" && !confirm(tr("confirmPublicFolder"))) {
+        this.renderTree();
+        return;
+      }
+      this.remember();
+      this.setPolicies([
+        ...this.policies().filter((p) => p.id !== f.id),
+        { id: f.id, visibility: value },
+      ]);
+      this.persist();
+      this.renderTree();
+    };
+    details.append(policy);
     add("newFolder", () => this.create(f.id));
     add("move", () => {
       const d = this.chooseFolder(f.id);
@@ -482,6 +793,18 @@ class Session {
       });
       controls.append(check, move, add);
       if (dest !== null)
+        controls.append(
+          button("removeMembership", () =>
+            this.change((l) => {
+              const f = flatten(l.folders).find((x) => x.id === dest);
+              if (f)
+                f.repositories = f.repositories.filter(
+                  (n) => n.toLowerCase() !== r.name.toLowerCase(),
+                );
+            }),
+          ),
+        );
+      if (dest !== null)
         for (const [key, delta] of [
           ["up", -1],
           ["down", 1],
@@ -517,8 +840,14 @@ class Session {
       : this.mode === "developer"
         ? tr("noConfig")
         : "";
+    if (this.notice) this.status.textContent += " · " + this.notice;
     if (!layout) return;
-    const result = group(layout, this.items),
+    const result = group(
+        layout,
+        this.mode === "publicEdit"
+          ? this.items.filter((r) => r.public)
+          : this.items,
+      ),
       q = this.search.trim().toLowerCase();
     const matches = (r: Repo) =>
       !q ||
@@ -609,21 +938,262 @@ class Session {
     };
     append();
   }
+  publishEditor() {
+    if (!this.canPublish() || !this.identity || !this.alive()) return;
+    this.editor.replaceChildren();
+    const identity = this.identity;
+    const feedback = node("p", tr("publishIntro"));
+    feedback.setAttribute("role", "status");
+    const previews = node("div");
+    const actions = node("div");
+    actions.className = "rc-toolbar";
+    this.editor.append(feedback, previews, actions);
+    const panel = this.editor;
+    const live = () =>
+      this.alive() && previews.isConnected && panel.contains(previews);
+    const currentDraft = () =>
+      validated(this.layout() ?? this.remote ?? empty());
+    const draw = (
+      parent: HTMLElement,
+      l: Layout,
+      names: ReadonlySet<string>,
+    ) => {
+      const visit = (folders: Folder[], into: HTMLElement) => {
+        const ul = node("ul");
+        for (const f of folders) {
+          const li = node("li", f.name);
+          if (f.description) li.append(node("p", f.description));
+          const rows = node("ul");
+          for (const r of f.repositories)
+            if (names.has(r.toLowerCase())) rows.append(node("li", r));
+          if (rows.childElementCount) li.append(rows);
+          if (f.children.length) visit(f.children, li);
+          ul.append(li);
+        }
+        into.append(ul);
+      };
+      visit(l.folders, parent);
+    };
+    const prepareView = async () => {
+      const draft = currentDraft();
+      const names = await freshPublicNames(this.target, this.abort.signal);
+      const published = await readPublicLayout(this.target, this.abort.signal);
+      const publicLayout = this.projection(draft, names, published ?? empty());
+      if (!live()) throw Error("Page changed");
+      if (
+        this.mode === "publicEdit" &&
+        this.saved.publicDraft &&
+        JSON.stringify(this.saved.publicDraft.base) !==
+          JSON.stringify(published ?? empty())
+      )
+        throw Error("Concurrent public update");
+      const visible = new Set(this.items.map((r) => r.name.toLowerCase()));
+      previews.replaceChildren();
+      previews.append(node("h4", tr("publicPreview")));
+      draw(previews, publicLayout, names);
+      const old = flatten(published?.folders ?? []);
+      const next = flatten(publicLayout.folders);
+      const memberships = (fs: Folder[]) =>
+        new Set(
+          fs.flatMap((f) =>
+            f.repositories.map((r) => f.id + ":" + r.toLowerCase()),
+          ),
+        );
+      const a = memberships(old),
+        b = memberships(next);
+      previews.append(
+        node(
+          "p",
+          tr("publishSummary", [
+            String(old.length),
+            String(next.length),
+            String([...b].filter((x) => !a.has(x)).length),
+            String([...a].filter((x) => !b.has(x)).length),
+          ]),
+        ),
+      );
+      const full = node("details");
+      full.append(node("summary", tr("privatePreview")));
+      draw(full, draft, visible);
+      previews.append(full);
+      feedback.textContent = tr("previewReady");
+      return { draft, publicLayout, published };
+    };
+    const run = async (kind: ConfigKind) => {
+      if (this.publishingBusy || !live()) return;
+      const params = new URL(this.url).searchParams;
+      const filtered = ["q", "query", "language", "type", "visibility"].some(
+        (k) => {
+          const value = params.get(k);
+          return !!value && value !== "all";
+        },
+      );
+      if (
+        !this.verifiedEditor ||
+        (this.mode !== "full" && this.mode !== "publicEdit") ||
+        (kind === "private" && this.mode !== "full") ||
+        this.waiting ||
+        this.partial ||
+        filtered
+      ) {
+        feedback.textContent = tr("publishBlocked");
+        return;
+      }
+      this.publishingBusy = true;
+      feedback.textContent = tr("checking");
+      try {
+        const v = await prepareView();
+        if (!live()) return;
+        if (
+          !confirm(
+            tr(
+              kind === "public"
+                ? "confirmPublicPublish"
+                : "confirmPrivatePublish",
+            ),
+          )
+        )
+          return;
+        if (kind === "public") {
+          const state = await readPublicState(this.target, this.abort.signal);
+          if (JSON.stringify(asPublic(state)) !== JSON.stringify(v.published))
+            throw Error("Concurrent public update");
+          const url = await prepare(
+            identity,
+            this.target,
+            state,
+            JSON.stringify(v.publicLayout),
+          );
+          if (live()) location.assign(url);
+        } else {
+          const state = await readPrivateState(
+            this.target,
+            identity,
+            this.abort.signal,
+          );
+          if (!live()) return;
+          const old = state.body === null ? null : asPrivate(state);
+          if (old && applyPrivateLayout(v.published, old).conflict)
+            throw Error("Private base conflict");
+          if (
+            this.saved.fullDraft &&
+            JSON.stringify(this.saved.fullDraft.base) !==
+              JSON.stringify(
+                old
+                  ? applyPrivateLayout(v.published, old).layout
+                  : (v.published ?? empty()),
+              )
+          )
+            throw Error("Concurrent private update");
+          const full = makePrivateLayout(
+            v.published ?? empty(),
+            v.draft,
+            this.policies().filter((p) =>
+              flatten(v.draft.folders).some((f) => f.id === p.id),
+            ),
+          );
+          const url = await prepare(
+            identity,
+            this.target,
+            state,
+            JSON.stringify(full),
+          );
+          if (live()) location.assign(url);
+        }
+      } catch {
+        if (live()) feedback.textContent = tr("publishBlocked");
+      } finally {
+        this.publishingBusy = false;
+      }
+    };
+    actions.append(
+      button("preview", () => {
+        void prepareView().catch(() => {
+          if (live()) feedback.textContent = tr("publishBlocked");
+        });
+      }),
+      button("publishPublic", () => {
+        void run("public");
+      }),
+      button("publishPrivate", () => {
+        void run("private");
+      }),
+      button("saveDraft", () => {
+        this.persist();
+        feedback.textContent = tr("draftSaved");
+      }),
+      button("verifyPublic", () => {
+        void verifyPublication(identity, this.target, "public")
+          .then((r) => {
+            if (live()) feedback.textContent = tr(r);
+          })
+          .catch(() => {
+            if (live()) feedback.textContent = tr("publishBlocked");
+          });
+      }),
+      button("verifyPrivate", () => {
+        void verifyPublication(identity, this.target, "private")
+          .then((r) => {
+            if (live()) feedback.textContent = tr(r);
+          })
+          .catch(() => {
+            if (live()) feedback.textContent = tr("publishBlocked");
+          });
+      }),
+      button("cancelPending", () => {
+        if (!confirm(tr("confirmCancelPending"))) return;
+        void Promise.all([
+          cancelPublication(identity, this.target, "public"),
+          cancelPublication(identity, this.target, "private"),
+        ]).then(() => {
+          if (live()) feedback.textContent = tr("noPending");
+        });
+      }),
+    );
+    for (const kind of ["public", "private"] as const) {
+      const d = destination(this.target, kind);
+      const link = node(
+        "a",
+        tr(kind === "public" ? "publicTarget" : "privateTarget") +
+          ": " +
+          d.owner +
+          "/" +
+          d.repo +
+          "/" +
+          d.path,
+      );
+      link.href = "https://github.com/" + d.owner + "/" + d.repo;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      this.editor.append(link, node("br"));
+    }
+    const create = node("a", tr("createRepoGuide"));
+    create.href = "https://github.com/new";
+    create.target = "_blank";
+    create.rel = "noopener noreferrer";
+    this.editor.append(create);
+  }
   configEditor() {
     this.editor.replaceChildren();
     const area = node("textarea");
     area.rows = 12;
     area.setAttribute("aria-label", tr("json"));
-    area.value = JSON.stringify(
-      publicExport(
-        this.layout() ?? empty(),
-        new Set(
-          this.items.filter((r) => r.public).map((r) => r.name.toLowerCase()),
-        ),
-      ),
-      null,
-      2,
-    );
+    const initial = JSON.stringify(empty(), null, 2);
+    area.value = initial;
+    const snapshot = validated(this.layout() ?? empty());
+    void Promise.all([
+      freshPublicNames(this.target, this.abort.signal),
+      readPublicLayout(this.target, this.abort.signal),
+    ])
+      .then(([names, published]) => {
+        if (this.alive() && area.isConnected && area.value === initial)
+          area.value = JSON.stringify(
+            this.projection(snapshot, names, published ?? empty()),
+            null,
+            2,
+          );
+      })
+      .catch(() => {});
     const note = node(
       "p",
       tr("privacyNotice") +
@@ -647,22 +1217,26 @@ class Session {
         return null;
       }
     };
-    const safe = () => {
+
+    const safe = async () => {
       const l = validate();
-      return l
-        ? JSON.stringify(
-            publicExport(
-              l,
-              new Set(
-                this.items
-                  .filter((r) => r.public)
-                  .map((r) => r.name.toLowerCase()),
-              ),
-            ),
-            null,
-            2,
-          )
-        : null;
+      if (!l) return null;
+      try {
+        const [names, published] = await Promise.all([
+          freshPublicNames(this.target, this.abort.signal),
+          readPublicLayout(this.target, this.abort.signal),
+        ]);
+        return this.alive() && area.isConnected
+          ? JSON.stringify(
+              this.projection(l, names, published ?? empty()),
+              null,
+              2,
+            )
+          : null;
+      } catch {
+        feedback.textContent = tr("publishBlocked");
+        return null;
+      }
     };
     const pub = node("a", tr("publish"));
     pub.href =
@@ -687,8 +1261,8 @@ class Session {
             .join(" / ");
       }),
       button("copy", () => {
-        const s = safe();
-        if (s !== null)
+        void safe().then((s) => {
+          if (s === null) return;
           void navigator.clipboard.writeText(s).then(
             () => {
               feedback.textContent = tr("copied");
@@ -698,18 +1272,20 @@ class Session {
               area.select();
             },
           );
+        });
       }),
       button("download", () => {
-        const s = safe();
-        if (s === null) return;
-        const u = URL.createObjectURL(
-          new Blob([s], { type: "application/json" }),
-        );
-        const a = node("a");
-        a.href = u;
-        a.download = "repository-folders.json";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(u), 1000);
+        void safe().then((s) => {
+          if (s === null) return;
+          const u = URL.createObjectURL(
+            new Blob([s], { type: "application/json" }),
+          );
+          const a = node("a");
+          a.href = u;
+          a.download = "repository-folders.json";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(u), 1000);
+        });
       }),
       pub,
       button("close", () => this.editor.replaceChildren()),
@@ -763,6 +1339,7 @@ document.querySelectorAll("[data-repocanopy]").forEach((e) => e.remove());
 let active: Session | null = null,
   timer: number | undefined;
 function reconcile() {
+  clearPublishingEditor();
   const url = location.href,
     target = targetFromURL(url),
     identity = viewer(document);
@@ -776,7 +1353,11 @@ function reconcile() {
     active.dispose();
     active = null;
   }
-  if (!target || active) return;
+  if (!target) {
+    void attachPublishingEditor().catch(() => {});
+    return;
+  }
+  if (active) return;
   const page = readPage(document, target, url);
   if (!page) return;
   active = new Session(target, page, url, identity);
@@ -790,7 +1371,10 @@ const observer = new MutationObserver((records) => {
   if (
     records.some(
       (r) =>
-        !(r.target instanceof Element && r.target.closest("[data-repocanopy]")),
+        !(
+          r.target instanceof Element &&
+          r.target.closest("[data-repocanopy], [data-repocanopy-publish]")
+        ),
     )
   ) {
     if (
@@ -815,6 +1399,24 @@ for (const event of [
   "pageshow",
 ])
   window.addEventListener(event, schedule);
+window.addEventListener("focus", () => {
+  if (active && (active.privateOverlay || active.verifiedEditor)) {
+    const session = active;
+    if (session.identity)
+      void verifyViewer(
+        session.url,
+        session.identity,
+        session.abort.signal,
+      ).catch(() => {
+        if (session.alive()) session.invalidatePrivate();
+      });
+  }
+  schedule();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") active?.invalidatePrivate();
+  else schedule();
+});
 window.addEventListener("pagehide", () => {
   active?.dispose();
   active = null;
@@ -839,7 +1441,15 @@ const lifecycle = window.setInterval(() => {
     return;
   }
   if (
-    (active && active.url !== location.href) ||
+    active &&
+    ((active.privateExpires && Date.now() >= active.privateExpires) ||
+      (active.editorExpires && Date.now() >= active.editorExpires))
+  ) {
+    active.invalidatePrivate();
+  }
+  if (
+    (active &&
+      (active.url !== location.href || active.identity !== viewer(document))) ||
     (!active && targetFromURL(location.href))
   )
     schedule();

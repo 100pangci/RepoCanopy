@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Canopy private overlay v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "base", "layout", "visibility"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "base": {
+      "$ref": "v1.schema.json"
+    },
+    "layout": {
+      "$ref": "v1.schema.json"
+    },
+    "visibility": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "visibility"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+          },
+          "visibility": {
+            "enum": ["auto", "public", "private"]
+          }
+        }
+      }
+    }
+  }
+}

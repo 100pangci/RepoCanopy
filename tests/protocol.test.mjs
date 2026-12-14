@@ -78,7 +78,8 @@ test("export excludes private and unresolved references", () => {
     folder("a", { repositories: ["public", "private", "unknown"] }),
   ]);
   assert.deepEqual(
-    publicExport(l, new Set(["public"])).folders[0].repositories,
+    publicExport(l, new Set(["public"]), [{ id: "a", visibility: "public" }])
+      .folders[0].repositories,
     ["public"],
   );
   assert.equal(l.folders[0].repositories.length, 3);
