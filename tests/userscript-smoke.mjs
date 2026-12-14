@@ -40,8 +40,7 @@ Object.assign(w, {
 try {
   vm.runInContext(code, dom.getInternalVMContext());
   for (let i = 0; i < 50; i++) {
-    if (w.document.querySelector(".rc-root")?.dataset.grouped === "true")
-      break;
+    if (w.document.querySelector(".rc-root")?.dataset.grouped === "true") break;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   assert.equal(w.document.querySelector(".rc-root").dataset.grouped, "true");

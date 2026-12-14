@@ -61,7 +61,9 @@ for (const [field, value] of [
   ["updateURL", latest + assets[0]],
   ["downloadURL", latest + assets[0]],
 ]) {
-  const values = [...userscript.matchAll(new RegExp("^// @" + field + " (.+)$", "gm"))];
+  const values = [
+    ...userscript.matchAll(new RegExp("^// @" + field + " (.+)$", "gm")),
+  ];
   assert.deepEqual(values.map((match) => match[1]), [value]);
 }
 assert.deepEqual(readdirSync("artifacts").sort(), [...assets].sort());
@@ -89,7 +91,9 @@ for (const b of ["chromium", "firefox"]) {
       readFileSync("dist/" + b + "/" + required),
     );
   }
-  assert.ok(list.every((name) => !name.startsWith("/") && !name.split("/").includes("..")));
+  assert.ok(
+    list.every((name) => !name.startsWith("/") && !name.split("/").includes("..")),
+  );
 }
 for (const readme of ["README.md", "README.zh-CN.md"])
   for (const asset of assets)

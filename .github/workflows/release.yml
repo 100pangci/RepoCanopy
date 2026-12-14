@@ -52,6 +52,11 @@ jobs:
           echo "bootstrap=$bootstrap" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run format:check
+      - name: Show formatting corrections on failure
+        if: failure()
+        run: |
+          npm run format
+          git diff -- scripts tests
       - run: npm run check
       - run: npm test
       - run: npm run package
