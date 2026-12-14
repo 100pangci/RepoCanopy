@@ -40,7 +40,7 @@ jobs:
           tag="v$(node -p "require('./package.json').version")"
           bootstrap=false
           if [[ "$EVENT" == push && "$REF" == refs/heads/main ]]; then
-            # One-time first-release entry point. Remove this branch trigger after v0.1.0.
+            # First-release bootstrap; the tag is created only after all checks pass.
             [[ "$tag" == v0.1.0 ]]
             bootstrap=true
           else

@@ -64,7 +64,10 @@ for (const [field, value] of [
   const values = [
     ...userscript.matchAll(new RegExp("^// @" + field + " (.+)$", "gm")),
   ];
-  assert.deepEqual(values.map((match) => match[1]), [value]);
+  assert.deepEqual(
+    values.map((match) => match[1]),
+    [value],
+  );
 }
 assert.deepEqual(readdirSync("artifacts").sort(), [...assets].sort());
 assert.equal(readFileSync("artifacts/" + assets[0], "utf8"), userscript);
@@ -92,7 +95,9 @@ for (const b of ["chromium", "firefox"]) {
     );
   }
   assert.ok(
-    list.every((name) => !name.startsWith("/") && !name.split("/").includes("..")),
+    list.every(
+      (name) => !name.startsWith("/") && !name.split("/").includes(".."),
+    ),
   );
 }
 for (const readme of ["README.md", "README.zh-CN.md"])
