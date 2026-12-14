@@ -24,6 +24,29 @@ const context = await chromium.launchPersistentContext(profile, {
   viewport: { width: 1440, height: 1000 },
 });
 const page = context.pages()[0] || (await context.newPage());
+const configURL =
+  "https://api.github.com/repos/100pangci/100pangci/contents/.github/repository-folders.json";
+const apiEvents = [];
+context.on("response", (response) => {
+  if (response.url() === configURL) {
+    const headers = response.headers();
+    apiEvents.push({
+      status: response.status(),
+      remaining: headers["x-ratelimit-remaining"],
+      reset: headers["x-ratelimit-reset"],
+      type: headers["content-type"],
+    });
+  }
+});
+context.on("requestfailed", (request) => {
+  if (request.url() === configURL)
+    apiEvents.push({ failed: request.failure()?.errorText });
+});
+const pageErrors = [];
+page.on("pageerror", (error) => {
+  if (pageErrors.length < 20) pageErrors.push(error.message.slice(0, 200));
+});
+
 const personal = "https://github.com/100pangci?tab=repositories";
 const org = "https://github.com/orgs/github/repositories";
 async function open(url) {
@@ -89,6 +112,59 @@ try {
   console.log(
     "Live anonymous Chromium: personal public grouping, original list, narrow viewport, organization, back/forward passed.",
   );
+} catch (error) {
+  // Retain anonymous failure evidence even if grouping never becomes visible.
+  console.error(
+    "Live personal state:",
+    await page
+      .evaluate(() => ({
+        url: location.href,
+        title: document.title,
+        grouped: document.querySelector(".rc-root")?.dataset.grouped,
+        status: document.querySelector(".rc-status")?.textContent,
+        items: document.querySelectorAll(".rc-repo-item").length,
+        nativeItems: document.querySelectorAll("#user-repositories-list li")
+          .length,
+        anonymous: !document.querySelector('meta[name="user-login"]')?.content,
+      }))
+      .catch(() => null),
+  );
+  console.error("Public configuration network events:", apiEvents);
+  console.error("Page errors:", pageErrors);
+  await page
+    .screenshot({ path: resolve(output, "failure.png"), timeout: 5000 })
+    .catch(() => {});
+  // The actual extension service worker may have a different HTTP/CORS path
+  // than the page; probe the same fixed public URL without credentials.
+  const worker = context
+    .serviceWorkers()
+    .find((w) => w.url().endsWith("/background.js"));
+  if (worker) {
+    console.error(
+      "Public API probe:",
+      await worker
+        .evaluate(async (url) => {
+          try {
+            const response = await fetch(url, {
+              credentials: "omit",
+              redirect: "error",
+              headers: { Accept: "application/vnd.github.raw+json" },
+              signal: AbortSignal.timeout(12000),
+            });
+            return {
+              status: response.status,
+              remaining: response.headers.get("x-ratelimit-remaining"),
+              reset: response.headers.get("x-ratelimit-reset"),
+              type: response.headers.get("content-type"),
+            };
+          } catch (e) {
+            return { error: String(e) };
+          }
+        }, configURL)
+        .catch((e) => ({ error: String(e) })),
+    );
+  } else console.error("Extension service worker unavailable");
+  throw error;
 } finally {
   await context.close();
   await rm(profile, { recursive: true, force: true });

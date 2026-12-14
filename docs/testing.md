@@ -34,7 +34,12 @@ a screenshot and retries once without relaxing its assertions.
 passed all four jobs, including Firefox 161 live public grouping, multi-page
 collection, original list, organization and back navigation. The subsequent
 lease recovery regression verifies automatic restoration after transient
-expiry even in developer view without refocusing the tab.
+expiry even in developer view without refocusing the tab. The next candidate's
+[CI run](https://github.com/100pangci/RepoCanopy/actions/runs/49233732533)
+passed build, Firefox live/fixture and Chromium fixture, but the live Chromium
+public grouping wait timed out twice. The Chromium live test now retains public
+page state, anonymous API status and a screenshot on failure; no assertions
+were relaxed.
 
 A deterministic Node workload merging and projecting 500 folders and 7,500
 references (113,695 bytes, 12 iterations) measured median 81.40 ms and maximum
