@@ -145,7 +145,17 @@ export const cancelPublication = (
 
 // Native editor fallback: no automatic DOM injection of the payload, and
 // no click on Commit. The user explicitly copies after a fresh target check.
+let activePanel: HTMLElement | null = null;
+let panelURL = "";
+let panelIdentity: string | null = null;
+export function clearPublishingEditor() {
+  if (activePanel && (location.href !== panelURL || viewer(document) !== panelIdentity || !activePanel.isConnected)) {
+    activePanel.remove();
+    activePanel = null;
+  }
+}
 export async function attachPublishingEditor() {
+  clearPublishingEditor();
   const identity = viewer(document);
   const url = location.href;
   for (const existing of document.querySelectorAll(
@@ -228,6 +238,9 @@ export async function attachPublishingEditor() {
     };
     panel.append(note, copy, cancel, status);
     document.querySelector("main")?.prepend(panel);
+    activePanel = panel;
+    panelURL = url;
+    panelIdentity = identity;
     return;
   }
 }

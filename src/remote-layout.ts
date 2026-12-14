@@ -97,6 +97,12 @@ export async function freshPublicNames(target: Target, signal?: AbortSignal) {
   }
   throw Error("Public inventory limit");
 }
+export async function readPublicLayout(target: Target, signal?: AbortSignal): Promise<Layout | null> {
+  const response = await apiRead(configurationURL(target), signal, true);
+  if (response.status === 404) return null;
+  if (!response.ok) throw Error("Public configuration unavailable");
+  return parseLayout(await boundedText(response, LIMIT.bytes));
+}
 export async function readPublicState(
   target: Target,
   signal?: AbortSignal,
@@ -155,6 +161,16 @@ function privateProof(doc: Document, owner: string, repo: string) {
     meta("octolytics-dimension-repository_public") !== "false"
   )
     throw Error("Private repository visibility not verified");
+  // Public=false alone could describe an internal repository. Require
+  // a positive private visibility indicator from the repository header.
+  const header = doc.querySelector("#repository-container-header");
+  if (
+    !header ||
+    ![...header.querySelectorAll(".Label")].some(
+      (el) => el.textContent?.trim() === "Private",
+    )
+  )
+    throw Error("Private visibility not confirmed");
 }
 function embeddedCode(doc: Document) {
   const raw = doc.querySelector(
@@ -178,16 +194,6 @@ export async function readPrivateState(
   const doc = await webPage(root, identity, signal);
   privateProof(doc, d.owner, d.repo);
   const data = embeddedCode(doc);
-  // Public=false alone could describe an internal repository. Require
-  // a positive private visibility indicator from the repository header.
-  const header = doc.querySelector("#repository-container-header");
-  if (
-    !header ||
-    ![...header.querySelectorAll(".Label")].some(
-      (el) => el.textContent?.trim() === "Private",
-    )
-  )
-    throw Error("Private visibility not confirmed");
   const branch = data.repo?.defaultBranch;
   const encoded = branchPath(branch);
   // A 404 on an authenticated HTML page cannot prove file absence: it
