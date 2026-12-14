@@ -582,6 +582,24 @@ test("private lease refresh preserves the tree and draft; revocation closes sens
         .querySelector(".rc-tree")
         .textContent.includes("Sensitive workspace"),
     );
+    // A transient failure lasting past expiry must not strand the developer
+    // view until the user refocuses the tab: the background retry restores it.
+    transient = true;
+    offset = 61000;
+    await delay(1700);
+    assert.ok(
+      !w.document
+        .querySelector(".rc-tree")
+        .textContent.includes("Sensitive workspace"),
+    );
+    transient = false;
+    offset = 73000;
+    await delay(1700);
+    assert.ok(
+      w.document
+        .querySelector(".rc-tree")
+        .textContent.includes("Sensitive workspace"),
+    );
     click("editFolders");
     await delay(200);
     click("newFolder");
@@ -596,7 +614,7 @@ test("private lease refresh preserves the tree and draft; revocation closes sens
     await delay(100);
     assert.equal(w.document.querySelector(".rc-tree"), tree);
     transient = false;
-    offset = 46000;
+    offset = 119000;
     await delay(1700);
     assert.ok(probes >= 3);
     assert.equal(w.document.querySelector(".rc-tree"), tree);

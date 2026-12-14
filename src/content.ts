@@ -170,6 +170,7 @@ export class Session implements TreeController {
   privateMergeRemote: Layout | null = null;
   privateMergeOverlay: PrivateLayout | null = null;
   privateAttempted = false;
+  privateRetryPending = false;
   privateMerge: MergeResult | null = null;
   conflictChoices = new Map<string, MergeChoice>();
   editorExpires = 0;
@@ -498,6 +499,7 @@ export class Session implements TreeController {
   }
 
   invalidatePrivate(confirmed = true) {
+    this.privateRetryPending = !confirmed;
     const changed = this.privateVerified || !!this.privateOverlay;
     this.privateOverlay = null;
     this.privateBody = null;
@@ -565,10 +567,16 @@ export class Session implements TreeController {
             this.abort.signal,
           );
         } catch (error) {
-          if (this.alive() && (this.privateVerified || this.privateOverlay)) {
-            if (error instanceof AccessLost) this.invalidatePrivate();
-            else if (Date.now() >= this.privateExpires)
-              this.invalidatePrivate(false);
+          if (this.alive()) {
+            const hadPrivate = this.privateVerified || !!this.privateOverlay;
+            if (error instanceof AccessLost) {
+              this.privateRetryPending = false;
+              if (hadPrivate) this.invalidatePrivate();
+            } else {
+              this.privateRetryPending = true;
+              if (hadPrivate && Date.now() >= this.privateExpires)
+                this.invalidatePrivate(false);
+            }
           }
           if (force && this.alive()) {
             this.notice = tr("privateUnavailable");
@@ -589,6 +597,7 @@ export class Session implements TreeController {
           this.privateOverlay =
             current.body === null ? null : asPrivate(current);
         this.privateVerified = true;
+        this.privateRetryPending = false;
         this.privateExpires = Date.now() + 60000;
         if (changed || force) {
           this.notice = force ? tr("privateLoaded") : "";
@@ -599,10 +608,13 @@ export class Session implements TreeController {
       } catch (error) {
         if (!this.alive()) return;
         if (error instanceof AccessLost) this.invalidatePrivate();
-        else if (Date.now() >= this.editorExpires && this.verifiedEditor) {
-          this.verifiedEditor = false;
-          this.invalidatePrivate(false);
-          this.render();
+        else {
+          this.privateRetryPending = true;
+          if (Date.now() >= this.editorExpires && this.verifiedEditor) {
+            this.verifiedEditor = false;
+            this.invalidatePrivate(false);
+            this.render();
+          }
         }
       }
     };
@@ -2157,7 +2169,8 @@ const lifecycle = window.setInterval(() => {
     const now = Date.now();
     if (
       now >= active.nextRevalidation &&
-      ((active.privateVerified && now >= active.privateExpires - 15000) ||
+      (active.privateRetryPending ||
+        (active.privateVerified && now >= active.privateExpires - 15000) ||
         (active.verifiedEditor && now >= active.editorExpires - 15000) ||
         (!active.verifiedEditor &&
           active.editMode &&

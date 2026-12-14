@@ -55,7 +55,9 @@ an earlier session's pending save overtake a new session's save.
 Private access and editor permission use short leases, refreshed proactively
 and on visible/focused tabs. Successful unchanged checks do not rebuild the
 layout. Transient errors retain the saved draft; expired/unverified private
-state is hidden until renewed. Definitive access loss closes sensitive UI.
+state is hidden until renewed. Transient errors retain a scheduled background
+retry even after the lease expires, so recovery does not require user focus or
+a manual refresh. Definitive access loss closes sensitive UI.
 Private read permission is not organization edit permission: a matching native
 editor must be verified for organization publication.
 
