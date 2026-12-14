@@ -274,5 +274,269 @@
   },
   "manualCopy": {
     "message": "Copy this verified configuration into the native GitHub editor."
+  },
+  "foldersMenu": {
+    "message": "Folders"
+  },
+  "addFolders": {
+    "message": "Add folders"
+  },
+  "editFolders": {
+    "message": "Edit folders"
+  },
+  "doneEditing": {
+    "message": "Done editing"
+  },
+  "done": {
+    "message": "Done"
+  },
+  "layoutSource": {
+    "message": "Layout"
+  },
+  "publishedLayout": {
+    "message": "Published layout"
+  },
+  "localLayout": {
+    "message": "My local layout"
+  },
+  "publishEllipsis": {
+    "message": "Publish…"
+  },
+  "publishLayoutTitle": {
+    "message": "Publish to GitHub"
+  },
+  "publishTargets": {
+    "message": "Targets"
+  },
+  "previewRepositoryCount": {
+    "message": "$1 repositories"
+  },
+  "publicPreviewNote": {
+    "message": "Only repositories confirmed public on GitHub are included."
+  },
+  "privatePreviewNote": {
+    "message": "Stored only in the verified private configuration; may include private repository names."
+  },
+  "publicPreviewEmpty": {
+    "message": "No public repositories or folder metadata would be published."
+  },
+  "publicChangeWarning": {
+    "message": "The published file will change. GitHub retains previous versions in Git history."
+  },
+  "summaryFoldersBefore": {
+    "message": "Folders before"
+  },
+  "summaryFoldersAfter": {
+    "message": "Folders after"
+  },
+  "summaryAdded": {
+    "message": "Added memberships"
+  },
+  "summaryRemoved": {
+    "message": "Removed memberships"
+  },
+  "summaryEmptyFolders": {
+    "message": "Empty folders"
+  },
+  "advancedIntro": {
+    "message": "Advanced: edit the v1 JSON directly. Invalid input is never applied."
+  },
+  "advancedPath": {
+    "message": "Configuration path: $1"
+  },
+  "copyJson": {
+    "message": "Copy JSON"
+  },
+  "downloadJson": {
+    "message": "Download JSON"
+  },
+  "publicExportCopy": {
+    "message": "Copy public export"
+  },
+  "publicExportNotice": {
+    "message": "This copy contains only public repositories. Review folder names and descriptions before sharing."
+  },
+  "confirmImportMessage": {
+    "message": "This replaces the current folder layout. Repository visibility is checked again before publishing."
+  },
+  "descriptionLabel": {
+    "message": "Folder description"
+  },
+  "folderNameRequired": {
+    "message": "Enter a folder name."
+  },
+  "folderNameTooLong": {
+    "message": "Folder names can contain at most 128 characters."
+  },
+  "folderNameInvalid": {
+    "message": "The name contains unsupported control or direction characters."
+  },
+  "descriptionTooLong": {
+    "message": "Descriptions can contain at most 300 characters."
+  },
+  "createFolder": {
+    "message": "Create folder"
+  },
+  "createFolderTitle": {
+    "message": "Create folder"
+  },
+  "createFolderMessage": {
+    "message": "Create a new top-level folder."
+  },
+  "createSubfolderMessage": {
+    "message": "Create a folder inside the selected folder."
+  },
+  "renameFolderTitle": {
+    "message": "Rename folder"
+  },
+  "deleteFolderTitle": {
+    "message": "Delete folder"
+  },
+  "moveFolderTitle": {
+    "message": "Move folder"
+  },
+  "moveFolderMessage": {
+    "message": "Choose a destination. A folder cannot move inside itself."
+  },
+  "moveReposTitle": {
+    "message": "Move repositories"
+  },
+  "moveReposMessage": {
+    "message": "Choose a destination for $1 selected repositories."
+  },
+  "confirmPublicFolderTitle": {
+    "message": "Make folder public"
+  },
+  "privateConflictNotice": {
+    "message": "The private layout differs from the published layout and needs review."
+  },
+  "loadingRepositories": {
+    "message": "Loading repositories…"
+  },
+  "repositoriesCount": {
+    "message": "$1 repositories"
+  },
+  "noLayoutHint": {
+    "message": "Add folders to organize this repository list."
+  },
+  "editingFolders": {
+    "message": "Editing folders"
+  },
+  "folderActions": {
+    "message": "Folder actions for $1"
+  },
+  "repoActions": {
+    "message": "Repository actions for $1"
+  },
+  "selectedCount": {
+    "message": "$1 selected"
+  },
+  "clear": {
+    "message": "Clear"
+  },
+  "emptyFolder": {
+    "message": "This folder is empty"
+  },
+  "noMatches": {
+    "message": "No matching repositories"
+  },
+  "uncategorizedRoot": {
+    "message": "Uncategorized (root)"
+  },
+  "uncategorizedShort": {
+    "message": "Uncategorized"
+  },
+  "folderSearch": {
+    "message": "Search folders"
+  },
+  "chooseFolderTitle": {
+    "message": "Choose destination"
+  },
+  "moveHere": {
+    "message": "Move here"
+  },
+  "noFolders": {
+    "message": "No folders"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "confirm": {
+    "message": "Confirm"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "advancedSettings": {
+    "message": "Advanced settings"
+  },
+  "confirmPublicPublishTitle": {
+    "message": "Publish public layout"
+  },
+  "confirmPrivatePublishTitle": {
+    "message": "Publish private layout"
+  },
+  "editPublished": {
+    "message": "Edit published layout"
+  },
+  "reviewConflicts": {
+    "message": "Review layout conflicts"
+  },
+  "conflictIntro": {
+    "message": "The published layout and your private layout both changed. Choose which value to use. Private values are kept by default; unresolved conflicts block private publication."
+  },
+  "usePublicAll": {
+    "message": "Use public for all"
+  },
+  "usePrivateAll": {
+    "message": "Use private for all"
+  },
+  "conflictBase": {
+    "message": "Previous base"
+  },
+  "conflictPublicValue": {
+    "message": "Published value"
+  },
+  "conflictPrivateValue": {
+    "message": "Private value"
+  },
+  "usePublic": {
+    "message": "Use published"
+  },
+  "usePrivate": {
+    "message": "Keep private"
+  },
+  "resetConflicts": {
+    "message": "Reset to defaults"
+  },
+  "noConflicts": {
+    "message": "No unresolved conflicts."
+  },
+  "conflictName": {
+    "message": "Folder name"
+  },
+  "conflictDescription": {
+    "message": "Folder description"
+  },
+  "conflictParent": {
+    "message": "Folder location"
+  },
+  "conflictDeleted": {
+    "message": "Folder deletion"
+  },
+  "conflictMembership": {
+    "message": "Repository classification"
+  },
+  "fillEditor": {
+    "message": "Fill editor"
+  },
+  "editorFilled": {
+    "message": "Configuration filled. Review the file, then commit with GitHub."
+  },
+  "editorNotFound": {
+    "message": "GitHub’s editor was not found yet. Use Fill editor after it loads."
+  },
+  "editorChecking": {
+    "message": "Verifying target and preparing the editor…"
   }
 }

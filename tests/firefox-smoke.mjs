@@ -151,12 +151,12 @@ try {
   ]) {
     await rpc("POST", "/session/" + session + "/url", { url });
     await until(() =>
-      exec("return !!document.querySelector('.rc-toolbar select')"),
+      exec("return !!document.querySelector('.rc-root .rc-header summary')"),
     );
     // If the extension background cannot use the WebDriver certificate
     // exemption, still exercise private local grouping via same-origin pages.
     await exec(
-      "const s=document.querySelector('.rc-toolbar select');s.value='personal';s.dispatchEvent(new Event('change'));return true;",
+      "document.querySelector('[data-rc-action=edit-folders]').click();return true;",
     );
     await until(() =>
       exec(
@@ -164,7 +164,7 @@ try {
       ),
     );
     assert.equal(
-      await exec("return document.querySelectorAll('.rc-card').length"),
+      await exec("return document.querySelectorAll('.rc-repo-item').length"),
       3,
     );
     assert.equal(
@@ -172,7 +172,7 @@ try {
       "true",
     );
     await exec(
-      "const s=document.querySelector('.rc-toolbar select');s.value='original';s.dispatchEvent(new Event('change'));return true;",
+      "document.querySelector('[data-rc-action=layout-original]').click();return true;",
     );
     assert.equal(
       await exec("return document.querySelector('.rc-root').dataset.grouped"),

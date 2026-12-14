@@ -274,5 +274,269 @@
   },
   "manualCopy": {
     "message": "確認済みの設定を GitHub エディターにコピーしてください。"
+  },
+  "foldersMenu": {
+    "message": "フォルダー"
+  },
+  "addFolders": {
+    "message": "フォルダーを追加"
+  },
+  "editFolders": {
+    "message": "フォルダーを編集"
+  },
+  "doneEditing": {
+    "message": "編集を完了"
+  },
+  "done": {
+    "message": "完了"
+  },
+  "layoutSource": {
+    "message": "レイアウト"
+  },
+  "publishedLayout": {
+    "message": "公開レイアウト"
+  },
+  "localLayout": {
+    "message": "ローカルレイアウト"
+  },
+  "publishEllipsis": {
+    "message": "公開…"
+  },
+  "publishLayoutTitle": {
+    "message": "GitHub に公開"
+  },
+  "publishTargets": {
+    "message": "公開先"
+  },
+  "previewRepositoryCount": {
+    "message": "$1 件のリポジトリ"
+  },
+  "publicPreviewNote": {
+    "message": "GitHub で公開が確認されたリポジトリのみを含みます。"
+  },
+  "privatePreviewNote": {
+    "message": "検証済みのプライベート設定にのみ保存され、プライベートリポジトリ名を含む場合があります。"
+  },
+  "publicPreviewEmpty": {
+    "message": "公開されるリポジトリまたはフォルダー情報はありません。"
+  },
+  "publicChangeWarning": {
+    "message": "公開ファイルが変更されます。GitHub は履歴を保持します。"
+  },
+  "summaryFoldersBefore": {
+    "message": "変更前のフォルダー"
+  },
+  "summaryFoldersAfter": {
+    "message": "変更後のフォルダー"
+  },
+  "summaryAdded": {
+    "message": "追加された所属"
+  },
+  "summaryRemoved": {
+    "message": "削除された所属"
+  },
+  "summaryEmptyFolders": {
+    "message": "空のフォルダー"
+  },
+  "advancedIntro": {
+    "message": "詳細設定：v1 JSON を直接編集します。無効な内容は適用されません。"
+  },
+  "advancedPath": {
+    "message": "設定パス：$1"
+  },
+  "copyJson": {
+    "message": "JSON をコピー"
+  },
+  "downloadJson": {
+    "message": "JSON をダウンロード"
+  },
+  "publicExportCopy": {
+    "message": "公開エクスポートをコピー"
+  },
+  "publicExportNotice": {
+    "message": "公開リポジトリのみを含みます。共有前にフォルダー名と説明を確認してください。"
+  },
+  "confirmImportMessage": {
+    "message": "現在のフォルダーレイアウトを置き換えます。公開前にリポジトリの可視性を再確認します。"
+  },
+  "descriptionLabel": {
+    "message": "フォルダーの説明"
+  },
+  "folderNameRequired": {
+    "message": "フォルダー名を入力してください。"
+  },
+  "folderNameTooLong": {
+    "message": "フォルダー名は 128 文字までです。"
+  },
+  "folderNameInvalid": {
+    "message": "名前に制御文字または方向制御文字が含まれています。"
+  },
+  "descriptionTooLong": {
+    "message": "説明は 300 文字までです。"
+  },
+  "createFolder": {
+    "message": "フォルダーを作成"
+  },
+  "createFolderTitle": {
+    "message": "フォルダーを作成"
+  },
+  "createFolderMessage": {
+    "message": "新しい最上位フォルダーを作成します。"
+  },
+  "createSubfolderMessage": {
+    "message": "選択したフォルダー内にフォルダーを作成します。"
+  },
+  "renameFolderTitle": {
+    "message": "フォルダー名を変更"
+  },
+  "deleteFolderTitle": {
+    "message": "フォルダーを削除"
+  },
+  "moveFolderTitle": {
+    "message": "フォルダーを移動"
+  },
+  "moveFolderMessage": {
+    "message": "移動先を選択してください。フォルダー自身の内部には移動できません。"
+  },
+  "moveReposTitle": {
+    "message": "リポジトリを移動"
+  },
+  "moveReposMessage": {
+    "message": "選択した $1 件のリポジトリの移動先を選択してください。"
+  },
+  "confirmPublicFolderTitle": {
+    "message": "フォルダーを公開する"
+  },
+  "privateConflictNotice": {
+    "message": "プライベートレイアウトが公開レイアウトと一致しません。確認が必要です。"
+  },
+  "loadingRepositories": {
+    "message": "リポジトリを読み込み中…"
+  },
+  "repositoriesCount": {
+    "message": "$1 件のリポジトリ"
+  },
+  "noLayoutHint": {
+    "message": "フォルダーを追加してこのリポジトリ一覧を整理します。"
+  },
+  "editingFolders": {
+    "message": "フォルダーを編集中"
+  },
+  "folderActions": {
+    "message": "$1 のフォルダー操作"
+  },
+  "repoActions": {
+    "message": "$1 のリポジトリ操作"
+  },
+  "selectedCount": {
+    "message": "$1 件を選択中"
+  },
+  "clear": {
+    "message": "クリア"
+  },
+  "emptyFolder": {
+    "message": "このフォルダーは空です"
+  },
+  "noMatches": {
+    "message": "一致するリポジトリはありません"
+  },
+  "uncategorizedRoot": {
+    "message": "未分類（ルート）"
+  },
+  "uncategorizedShort": {
+    "message": "未分類"
+  },
+  "folderSearch": {
+    "message": "フォルダーを検索"
+  },
+  "chooseFolderTitle": {
+    "message": "移動先を選択"
+  },
+  "moveHere": {
+    "message": "ここに移動"
+  },
+  "noFolders": {
+    "message": "フォルダーがありません"
+  },
+  "cancel": {
+    "message": "キャンセル"
+  },
+  "confirm": {
+    "message": "確認"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "advancedSettings": {
+    "message": "詳細設定"
+  },
+  "confirmPublicPublishTitle": {
+    "message": "公開レイアウトを公開"
+  },
+  "confirmPrivatePublishTitle": {
+    "message": "プライベートレイアウトを公開"
+  },
+  "editPublished": {
+    "message": "公開レイアウトを編集"
+  },
+  "reviewConflicts": {
+    "message": "レイアウトの競合を確認"
+  },
+  "conflictIntro": {
+    "message": "公開レイアウトとプライベートレイアウトの両方が変更されています。使用する値を選択してください。既定ではプライベート値を保持し、未解決の競合はプライベート公開をブロックします。"
+  },
+  "usePublicAll": {
+    "message": "すべて公開側を使用"
+  },
+  "usePrivateAll": {
+    "message": "すべてプライベートを保持"
+  },
+  "conflictBase": {
+    "message": "前回のベース"
+  },
+  "conflictPublicValue": {
+    "message": "公開値"
+  },
+  "conflictPrivateValue": {
+    "message": "プライベート値"
+  },
+  "usePublic": {
+    "message": "公開側を使用"
+  },
+  "usePrivate": {
+    "message": "プライベートを保持"
+  },
+  "resetConflicts": {
+    "message": "既定に戻す"
+  },
+  "noConflicts": {
+    "message": "未解決の競合はありません。"
+  },
+  "conflictName": {
+    "message": "フォルダー名"
+  },
+  "conflictDescription": {
+    "message": "フォルダーの説明"
+  },
+  "conflictParent": {
+    "message": "フォルダーの場所"
+  },
+  "conflictDeleted": {
+    "message": "フォルダーの削除"
+  },
+  "conflictMembership": {
+    "message": "リポジトリの分類"
+  },
+  "fillEditor": {
+    "message": "エディターに入力"
+  },
+  "editorFilled": {
+    "message": "設定を入力しました。ファイルを確認し、GitHub でコミットしてください。"
+  },
+  "editorNotFound": {
+    "message": "GitHub のエディターがまだ見つかりません。読み込み後に「エディターに入力」を押してください。"
+  },
+  "editorChecking": {
+    "message": "ターゲットを検証し、エディターを準備しています…"
   }
 }

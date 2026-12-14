@@ -55,6 +55,13 @@ configuration and open the publishing repository. Commit it manually through
 GitHub; RepoCanopy never writes to GitHub. Visit a profile's Repositories tab or
 `/orgs/OWNER/repositories` to see published folders.
 
+The publish dialog shows public and full previews, both targets, privacy notes,
+a diff summary and pending-task status. Publishing prepares the verified JSON,
+navigates to the matching native GitHub editor and tries to fill it in; review
+the content there and click Commit yourself. A clipboard copy remains available
+when safe autofill is not possible. RepoCanopy never clicks Commit and never
+calls undocumented GitHub write APIs.
+
 ## Personalize
 
 Switch to Personal Layout for an independent layout or Customized Layout to
@@ -94,19 +101,42 @@ Install the self-contained `RepoCanopy.user.js` from release assets using a
 compatible userscript manager. It shares the extension core, uses isolated
 GM storage and credentialless native Fetch for public configuration. No
 `@connect`, remote `@require`, or third-party service is required. Actual
-Tampermonkey and Violentmonkey installation tests are pending.
+Violentmonkey MV3 installation, script confirmation and injection into a live
+anonymous GitHub page were verified; real Tampermonkey installation is pending.
 
-## Editing and publishing (experimental private features)
+## Editing, private sync and publishing
 
 Use Public layout editing or Full layout editing on your repositories page.
 Folder visibility is available in each folder's Actions menu. New or changed
-folder metadata requires explicit public approval. Use Publish layout to check
-the anonymous public inventory and review both trees. Prepare a public or
-private publication independently, follow the native GitHub editor link, copy
-the verified configuration, paste and confirm the commit yourself. Back on
-the repositories page, verify the corresponding publication. Local draft
-saving does not publish. If the repository is missing, use GitHub's native
-creation page first. Private file discovery is experimental, explicit and
-fails closed; native editor autofill and automatic private sync are not
-claimed. The user must verify a private repository and may need to create the
-initial configuration via GitHub before the probe can read it.
+folder metadata requires explicit public approval. In a local layout you can
+create nested folders, drag to reorder, batch-move repositories, and undo or
+redo changes.
+
+Private configuration is discovered only from GitHub same-origin pages and
+embedded page data that the signed-in user can already read. It is merged in
+page memory, never exported, never persisted as a private remote cache, and
+never obtained by reading cookies or tokens. Missing access, an unknown viewer
+or unverified visibility falls back to the public layout with a notice. The
+merge keeps local private classifications; conflicting changes require an
+explicit per-item choice and are never silently discarded. If the private
+repository is missing, create the initial file through GitHub's native page.
+
+Saving a draft does not publish. Publishing rechecks the anonymous public
+inventory and fails closed when filters are active, pagination is incomplete,
+the target changed or conflicts are unresolved.
+
+### Real-environment acceptance
+
+In December 2026 a real signed-in GitHub session was used to verify personal
+and organization lists, anonymous viewing, native filtering, sorting,
+pagination, back/forward navigation, complete Original List restoration, local
+editing, drag-and-drop, and both publish previews. With user-authorized public
+and private test repositories, the extension prepared each configuration in
+GitHub's native editor and the user reviewed and clicked Commit; the extension
+never commits. The published public file was read back anonymously, and the
+private configuration was discovered only from the signed-in same-origin React
+page, merged in memory and displayed without reading credentials. A later
+private rename was published and verified the same way. Remaining real-environment
+gaps are the live conflict-resolution flow, the reverse publish order, and
+Firefox/Tampermonkey live installations; Violentmonkey MV3 injection was
+verified separately.

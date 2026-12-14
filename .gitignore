@@ -2,3 +2,5 @@ node_modules/
 dist/
 artifacts/
 test-results/
+
+.local/

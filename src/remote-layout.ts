@@ -9,8 +9,13 @@ import {
   type Layout,
   type Target,
 } from "./protocol.ts";
-import { viewer } from "./github.ts";
+import { viewer } from "./github/page.ts";
 import { parsePrivateLayout, type PrivateLayout } from "./private-layout.ts";
+import {
+  reactRepoRecord,
+  reactState,
+  serializedLines,
+} from "./react-embedded.ts";
 
 export type ConfigKind = "public" | "private";
 export type RemoteState = {
@@ -136,7 +141,12 @@ export async function readPublicState(
 
 // Experimental same-origin probe. No credentials are extracted; redirects
 // are rejected. Only the fixed repository and fixed filename may be requested.
-async function webPage(path: string, identity: string, signal?: AbortSignal) {
+async function webPage(
+  path: string,
+  identity: string,
+  signal?: AbortSignal,
+  missing = false,
+): Promise<Document | null> {
   const url = WEB + path;
   const response = await fetch(url, {
     credentials: "same-origin",
@@ -146,6 +156,9 @@ async function webPage(path: string, identity: string, signal?: AbortSignal) {
       ? AbortSignal.any([signal, AbortSignal.timeout(12000)])
       : AbortSignal.timeout(12000),
   });
+  // A missing file under an already verified private repository is not an
+  // access denial. Callers may ask for that single, bounded absence result.
+  if (missing && response.status === 404) return null;
   if (!response.ok || response.url !== url)
     throw Error("GitHub page unavailable");
   const doc = new DOMParser().parseFromString(
@@ -155,36 +168,67 @@ async function webPage(path: string, identity: string, signal?: AbortSignal) {
   if (viewer(doc) !== identity) throw Error("Session identity changed");
   return doc;
 }
+
 function privateProof(doc: Document, owner: string, repo: string) {
   const meta = (name: string) =>
     doc.querySelector('meta[name="' + name + '"]')?.getAttribute("content");
   if (
     meta("octolytics-dimension-repository_nwo")?.toLowerCase() !==
-      owner + "/" + repo ||
-    meta("octolytics-dimension-repository_public") !== "false"
+    owner + "/" + repo
   )
     throw Error("Private repository visibility not verified");
-  // Public=false alone could describe an internal repository. Require
-  // a positive private visibility indicator from the repository header.
-  const header = doc.querySelector("#repository-container-header");
-  if (
-    !header ||
-    ![...header.querySelectorAll(".Label")].some(
-      (el) => el.textContent?.trim() === "Private",
+  // Classic pages expose public=false plus the header label. React pages omit
+  // that meta; require the serialized repo record to be private and to carry
+  // the same repository id as the page metadata.
+  if (meta("octolytics-dimension-repository_public") === "false") {
+    const header = doc.querySelector("#repository-container-header");
+    if (
+      header &&
+      [...header.querySelectorAll(".Label")].some(
+        (el) => el.textContent?.trim() === "Private",
+      )
     )
-  )
+      return;
+  }
+  const repoId = meta("octolytics-dimension-repository_id");
+  const record = reactRepoRecord(reactState(doc));
+  if (!repoId || record.id !== repoId || record.private !== true)
     throw Error("Private visibility not confirmed");
 }
-function embeddedCode(doc: Document) {
+
+type CodePayload = {
+  react?: boolean;
+  repo?: { defaultBranch?: string };
+  refInfo?: { name?: string };
+  path?: string;
+  tree?: { items?: unknown; totalCount?: unknown };
+  blob?: { rawLines?: unknown };
+};
+
+function embeddedCode(doc: Document): CodePayload {
   const raw = doc.querySelector(
     'react-app[app-name="react-code-view"] script[data-target="react-app.embeddedData"][type="application/json"]',
   )?.textContent;
-  if (!raw || new TextEncoder().encode(raw).length > 4 * 1024 * 1024)
-    throw Error("Unrecognized GitHub code page");
-  const data = JSON.parse(raw);
-  if (!data?.payload || typeof data.payload !== "object")
-    throw Error("Missing code page payload");
-  return data.payload;
+  if (raw) {
+    if (new TextEncoder().encode(raw).length > 4 * 1024 * 1024)
+      throw Error("Unrecognized GitHub code page");
+    const data = JSON.parse(raw) as { payload?: CodePayload };
+    if (!data?.payload || typeof data.payload !== "object")
+      throw Error("Missing code page payload");
+    return data.payload;
+  }
+  // Current React code view: repository and file lines live in inline
+  // streaming state. Only these bounded literal fields are read.
+  const state = reactState(doc);
+  const record = reactRepoRecord(state);
+  if (!record.branch) throw Error("Missing default branch");
+  const lines = serializedLines(state, "rawLines");
+  return {
+    react: true,
+    repo: { defaultBranch: record.branch },
+    refInfo: { name: record.branch },
+    ...(lines ? { blob: { rawLines: lines } } : {}),
+  };
 }
 export async function readPrivateState(
   target: Target,
@@ -195,13 +239,17 @@ export async function readPrivateState(
   const d = destination(target, "private");
   const root = "/" + d.owner + "/" + d.repo;
   const doc = await webPage(root, identity, signal);
+  if (!doc) throw Error("Private repository unavailable");
   privateProof(doc, d.owner, d.repo);
   const data = embeddedCode(doc);
   const branch = data.repo?.defaultBranch;
+  if (typeof branch !== "string") throw Error("Missing default branch");
   const encoded = branchPath(branch);
-  // A 404 on an authenticated HTML page cannot prove file absence: it
-  // could also mean denied access. Do not prepare a private write in that case.
+  const react = data.react === true;
+  // Classic pages can prove file absence from a complete tree listing. A 404
+  // on an authenticated HTML page might otherwise mean denied access.
   if (
+    !react &&
     data.tree?.items &&
     Array.isArray(data.tree.items) &&
     Number.isInteger(data.tree.totalCount) &&
@@ -213,10 +261,17 @@ export async function readPrivateState(
     root + "/blob/" + encoded + "/" + d.path,
     identity,
     signal,
+    // The private repository itself was just verified above, so a missing
+    // blob is a missing configuration, not an access denial.
+    react,
   );
+  if (!blob) return { ...d, kind: "private", branch, body: null };
   privateProof(blob, d.owner, d.repo);
   const payload = embeddedCode(blob);
-  if (payload.path !== d.path || payload.refInfo?.name !== branch)
+  if (
+    (!react && payload.path !== d.path) ||
+    (payload.refInfo?.name ?? branch) !== branch
+  )
     throw Error("Unexpected private file");
   const lines = payload.blob?.rawLines;
   if (!Array.isArray(lines) || !lines.every((line) => typeof line === "string"))

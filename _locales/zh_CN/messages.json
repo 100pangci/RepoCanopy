@@ -274,5 +274,269 @@
   },
   "manualCopy": {
     "message": "将已验证的配置复制到 GitHub 原生编辑器。"
+  },
+  "foldersMenu": {
+    "message": "文件夹"
+  },
+  "addFolders": {
+    "message": "添加文件夹"
+  },
+  "editFolders": {
+    "message": "编辑文件夹"
+  },
+  "doneEditing": {
+    "message": "完成编辑"
+  },
+  "done": {
+    "message": "完成"
+  },
+  "layoutSource": {
+    "message": "分类来源"
+  },
+  "publishedLayout": {
+    "message": "已发布分类"
+  },
+  "localLayout": {
+    "message": "我的本地分类"
+  },
+  "publishEllipsis": {
+    "message": "发布…"
+  },
+  "publishLayoutTitle": {
+    "message": "发布到 GitHub"
+  },
+  "publishTargets": {
+    "message": "发布目标"
+  },
+  "previewRepositoryCount": {
+    "message": "$1 个仓库"
+  },
+  "publicPreviewNote": {
+    "message": "仅包含已在 GitHub 确认公开的仓库。"
+  },
+  "privatePreviewNote": {
+    "message": "仅写入已验证的私有配置，可能包含私有仓库名称。"
+  },
+  "publicPreviewEmpty": {
+    "message": "本次发布没有可公开的仓库或文件夹信息。"
+  },
+  "publicChangeWarning": {
+    "message": "已发布文件将发生变化，GitHub 会保留历史版本。"
+  },
+  "summaryFoldersBefore": {
+    "message": "发布前文件夹"
+  },
+  "summaryFoldersAfter": {
+    "message": "发布后文件夹"
+  },
+  "summaryAdded": {
+    "message": "新增归类"
+  },
+  "summaryRemoved": {
+    "message": "移除归类"
+  },
+  "summaryEmptyFolders": {
+    "message": "空文件夹"
+  },
+  "advancedIntro": {
+    "message": "高级：直接编辑 v1 JSON。无效内容不会被应用。"
+  },
+  "advancedPath": {
+    "message": "配置路径：$1"
+  },
+  "copyJson": {
+    "message": "复制 JSON"
+  },
+  "downloadJson": {
+    "message": "下载 JSON"
+  },
+  "publicExportCopy": {
+    "message": "复制公开导出"
+  },
+  "publicExportNotice": {
+    "message": "此内容仅含公开仓库。分享前请检查文件夹名称和描述。"
+  },
+  "confirmImportMessage": {
+    "message": "这将替换当前文件夹分类。发布前会重新校验仓库可见性。"
+  },
+  "descriptionLabel": {
+    "message": "文件夹描述"
+  },
+  "folderNameRequired": {
+    "message": "请输入文件夹名称。"
+  },
+  "folderNameTooLong": {
+    "message": "文件夹名称最多 128 个字符。"
+  },
+  "folderNameInvalid": {
+    "message": "名称包含不支持的控制字符或方向字符。"
+  },
+  "descriptionTooLong": {
+    "message": "描述最多 300 个字符。"
+  },
+  "createFolder": {
+    "message": "创建文件夹"
+  },
+  "createFolderTitle": {
+    "message": "创建文件夹"
+  },
+  "createFolderMessage": {
+    "message": "创建一个新的顶层文件夹。"
+  },
+  "createSubfolderMessage": {
+    "message": "在所选文件夹内创建子文件夹。"
+  },
+  "renameFolderTitle": {
+    "message": "重命名文件夹"
+  },
+  "deleteFolderTitle": {
+    "message": "删除文件夹"
+  },
+  "moveFolderTitle": {
+    "message": "移动文件夹"
+  },
+  "moveFolderMessage": {
+    "message": "选择目标位置。文件夹不能移动到自身内部。"
+  },
+  "moveReposTitle": {
+    "message": "移动仓库"
+  },
+  "moveReposMessage": {
+    "message": "为 $1 个所选仓库选择目标位置。"
+  },
+  "confirmPublicFolderTitle": {
+    "message": "将文件夹设为公开"
+  },
+  "privateConflictNotice": {
+    "message": "私有分类与已发布分类不一致，需要处理。"
+  },
+  "loadingRepositories": {
+    "message": "正在加载仓库…"
+  },
+  "repositoriesCount": {
+    "message": "$1 个仓库"
+  },
+  "noLayoutHint": {
+    "message": "添加文件夹来整理此仓库列表。"
+  },
+  "editingFolders": {
+    "message": "正在编辑文件夹"
+  },
+  "folderActions": {
+    "message": "$1 的文件夹操作"
+  },
+  "repoActions": {
+    "message": "$1 的仓库操作"
+  },
+  "selectedCount": {
+    "message": "已选择 $1 个"
+  },
+  "clear": {
+    "message": "清除"
+  },
+  "emptyFolder": {
+    "message": "此文件夹为空"
+  },
+  "noMatches": {
+    "message": "没有匹配的仓库"
+  },
+  "uncategorizedRoot": {
+    "message": "未分类（根目录）"
+  },
+  "uncategorizedShort": {
+    "message": "未分类"
+  },
+  "folderSearch": {
+    "message": "搜索文件夹"
+  },
+  "chooseFolderTitle": {
+    "message": "选择目标"
+  },
+  "moveHere": {
+    "message": "移动到这里"
+  },
+  "noFolders": {
+    "message": "没有文件夹"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "confirm": {
+    "message": "确认"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "advancedSettings": {
+    "message": "高级设置"
+  },
+  "confirmPublicPublishTitle": {
+    "message": "发布公开分类"
+  },
+  "confirmPrivatePublishTitle": {
+    "message": "发布私有分类"
+  },
+  "editPublished": {
+    "message": "编辑已发布分类"
+  },
+  "reviewConflicts": {
+    "message": "检查分类冲突"
+  },
+  "conflictIntro": {
+    "message": "已发布分类与私有分类都发生了变化。请选择采用哪一侧的值。默认保留私有值；未解决的冲突会阻止私有发布。"
+  },
+  "usePublicAll": {
+    "message": "全部采用已发布"
+  },
+  "usePrivateAll": {
+    "message": "全部保留私有"
+  },
+  "conflictBase": {
+    "message": "上一版本"
+  },
+  "conflictPublicValue": {
+    "message": "已发布值"
+  },
+  "conflictPrivateValue": {
+    "message": "私有值"
+  },
+  "usePublic": {
+    "message": "采用已发布"
+  },
+  "usePrivate": {
+    "message": "保留私有"
+  },
+  "resetConflicts": {
+    "message": "恢复默认"
+  },
+  "noConflicts": {
+    "message": "没有未解决的冲突。"
+  },
+  "conflictName": {
+    "message": "文件夹名称"
+  },
+  "conflictDescription": {
+    "message": "文件夹描述"
+  },
+  "conflictParent": {
+    "message": "文件夹位置"
+  },
+  "conflictDeleted": {
+    "message": "文件夹删除"
+  },
+  "conflictMembership": {
+    "message": "仓库归类"
+  },
+  "fillEditor": {
+    "message": "填充编辑器"
+  },
+  "editorFilled": {
+    "message": "配置已填入。请检查文件，然后使用 GitHub 界面提交。"
+  },
+  "editorNotFound": {
+    "message": "尚未找到 GitHub 编辑器。加载完成后可再次点击“填充编辑器”。"
+  },
+  "editorChecking": {
+    "message": "正在校验目标并准备编辑器…"
   }
 }

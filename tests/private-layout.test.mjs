@@ -4,6 +4,7 @@ import { publicExport, empty, validated } from "../src/protocol.ts";
 import {
   makePrivateLayout,
   applyPrivateLayout,
+  mergePrivateLayout,
   parsePrivateLayout,
 } from "../src/private-layout.ts";
 
@@ -57,14 +58,135 @@ test("private overlay conflicts preserve both remote and full documents", () => 
     version: 1,
     folders: [folder("other", "New", ["Beta"])],
   });
-  assert.deepEqual(applyPrivateLayout(remote, overlay), {
-    layout: remote,
-    conflict: true,
-  });
+  const merged = mergePrivateLayout(remote, overlay);
+  assert.equal(merged.conflict, true);
+  assert.deepEqual(
+    merged.conflicts.map((conflict) => conflict.kind),
+    ["membership"],
+  );
+  assert.deepEqual(
+    merged.layout.folders.map((folder) => folder.id),
+    ["public", "sensitive", "parent", "other"],
+  );
+  // The private classification is the default, while the public folder is
+  // retained for explicit review.
+  assert.deepEqual(
+    merged.layout.folders.find((folder) => folder.id === "other").repositories,
+    [],
+  );
+  const resolved = mergePrivateLayout(
+    remote,
+    overlay,
+    new Map([["repo:beta:membership", "public"]]),
+  );
+  assert.equal(resolved.conflict, false);
+  assert.deepEqual(
+    resolved.layout.folders.find((folder) => folder.id === "other")
+      .repositories,
+    ["Beta"],
+  );
   assert.deepEqual(overlay.layout, layout);
   assert.throws(() =>
     parsePrivateLayout(
       JSON.stringify({ ...overlay, url: "https://evil.invalid" }),
     ),
   );
+});
+test("three-way merge keeps non-conflicting public additions and private edits", () => {
+  const base = validated({
+    version: 1,
+    folders: [
+      folder("apps", "Apps", ["Alpha", "Beta"]),
+      folder("tools", "Tools", ["Gamma"]),
+    ],
+  });
+  const privateLayout = validated({
+    version: 1,
+    folders: [
+      folder("apps", "Applications", ["Alpha", "Beta"], [], "Reviewed"),
+      folder("tools", "Tools", ["Gamma"]),
+      folder("secret", "Secret", ["Delta"]),
+    ],
+  });
+  const remote = validated({
+    version: 1,
+    folders: [
+      folder("apps", "Apps", ["Alpha", "Beta", "Epsilon"]),
+      folder("public-new", "Public New", ["Zeta"]),
+    ],
+  });
+  const result = mergePrivateLayout(
+    remote,
+    makePrivateLayout(base, privateLayout, []),
+  );
+  assert.equal(result.conflict, false);
+  assert.deepEqual(
+    result.layout.folders.map((folder) => folder.id),
+    ["apps", "secret", "public-new"],
+  );
+  assert.equal(
+    result.layout.folders.find((folder) => folder.id === "apps").name,
+    "Applications",
+  );
+  assert.deepEqual(
+    result.layout.folders.find((folder) => folder.id === "apps").repositories,
+    ["Alpha", "Beta", "Epsilon"],
+  );
+  assert.deepEqual(
+    result.layout.folders.find((folder) => folder.id === "secret").repositories,
+    ["Delta"],
+  );
+  assert.deepEqual(
+    result.layout.folders.find((folder) => folder.id === "public-new")
+      .repositories,
+    ["Zeta"],
+  );
+});
+test("divergent folder metadata is reported and can be resolved", () => {
+  const base = validated({
+    version: 1,
+    folders: [folder("apps", "Apps", ["Alpha"])],
+  });
+  const privateLayout = validated({
+    version: 1,
+    folders: [folder("apps", "Private Apps", ["Alpha"])],
+  });
+  const remote = validated({
+    version: 1,
+    folders: [folder("apps", "Public Apps", ["Alpha"])],
+  });
+  const overlay = makePrivateLayout(base, privateLayout, []);
+  const result = mergePrivateLayout(remote, overlay);
+  assert.equal(result.conflict, true);
+  assert.equal(result.conflicts[0].kind, "folder-name");
+  assert.equal(result.layout.folders[0].name, "Private Apps");
+  const resolved = mergePrivateLayout(
+    remote,
+    overlay,
+    new Map([["folder:apps:name", "public"]]),
+  );
+  assert.equal(resolved.conflict, false);
+  assert.equal(resolved.layout.folders[0].name, "Public Apps");
+});
+test("public deletion of a privately modified folder needs review", () => {
+  const base = validated({
+    version: 1,
+    folders: [folder("apps", "Apps", ["Alpha"])],
+  });
+  const privateLayout = validated({
+    version: 1,
+    folders: [folder("apps", "Apps", ["Alpha", "Beta"])],
+  });
+  const overlay = makePrivateLayout(base, privateLayout, []);
+  const result = mergePrivateLayout(empty(), overlay);
+  assert.equal(result.conflict, true);
+  assert.equal(result.conflicts[0].kind, "folder-deleted");
+  assert.equal(result.layout.folders.length, 1);
+  const removed = mergePrivateLayout(
+    empty(),
+    overlay,
+    new Map([["folder:apps:deleted", "public"]]),
+  );
+  assert.equal(removed.conflict, false);
+  assert.equal(removed.layout.folders.length, 0);
 });

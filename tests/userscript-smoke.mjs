@@ -46,9 +46,7 @@ try {
   assert.equal(w.document.querySelector(".rc-root").dataset.grouped, "true");
   assert.ok(w.document.querySelector(".rc-tree").textContent.includes("Alpha"));
   assert.ok([...db.keys()].some((key) => key.startsWith("remote:v1:")));
-  const select = w.document.querySelector(".rc-toolbar select");
-  select.value = "original";
-  select.dispatchEvent(new w.Event("change"));
+  w.document.querySelector('[data-rc-action="layout-original"]').click();
   assert.equal(w.document.querySelector(".rc-root").dataset.grouped, "false");
   console.log("Built Userscript smoke passed with simulated GM storage");
 } finally {

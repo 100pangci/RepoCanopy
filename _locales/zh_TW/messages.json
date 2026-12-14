@@ -274,5 +274,269 @@
   },
   "manualCopy": {
     "message": "將已驗證的設定複製到 GitHub 原生編輯器。"
+  },
+  "foldersMenu": {
+    "message": "資料夾"
+  },
+  "addFolders": {
+    "message": "新增資料夾"
+  },
+  "editFolders": {
+    "message": "編輯資料夾"
+  },
+  "doneEditing": {
+    "message": "完成編輯"
+  },
+  "done": {
+    "message": "完成"
+  },
+  "layoutSource": {
+    "message": "分類來源"
+  },
+  "publishedLayout": {
+    "message": "已發布分類"
+  },
+  "localLayout": {
+    "message": "我的本機分類"
+  },
+  "publishEllipsis": {
+    "message": "發布…"
+  },
+  "publishLayoutTitle": {
+    "message": "發布到 GitHub"
+  },
+  "publishTargets": {
+    "message": "發布目標"
+  },
+  "previewRepositoryCount": {
+    "message": "$1 個儲存庫"
+  },
+  "publicPreviewNote": {
+    "message": "僅包含已在 GitHub 確認公開的儲存庫。"
+  },
+  "privatePreviewNote": {
+    "message": "僅寫入已驗證的私有設定，可能包含私有儲存庫名稱。"
+  },
+  "publicPreviewEmpty": {
+    "message": "本次發布沒有可公開的儲存庫或資料夾資訊。"
+  },
+  "publicChangeWarning": {
+    "message": "已發布檔案將發生變化，GitHub 會保留歷史版本。"
+  },
+  "summaryFoldersBefore": {
+    "message": "發布前資料夾"
+  },
+  "summaryFoldersAfter": {
+    "message": "發布後資料夾"
+  },
+  "summaryAdded": {
+    "message": "新增歸類"
+  },
+  "summaryRemoved": {
+    "message": "移除歸類"
+  },
+  "summaryEmptyFolders": {
+    "message": "空資料夾"
+  },
+  "advancedIntro": {
+    "message": "進階：直接編輯 v1 JSON。無效內容不會被套用。"
+  },
+  "advancedPath": {
+    "message": "設定路徑：$1"
+  },
+  "copyJson": {
+    "message": "複製 JSON"
+  },
+  "downloadJson": {
+    "message": "下載 JSON"
+  },
+  "publicExportCopy": {
+    "message": "複製公開匯出"
+  },
+  "publicExportNotice": {
+    "message": "此內容僅含公開儲存庫。分享前請檢查資料夾名稱和描述。"
+  },
+  "confirmImportMessage": {
+    "message": "這將取代目前資料夾分類。發布前會重新驗證儲存庫可見性。"
+  },
+  "descriptionLabel": {
+    "message": "資料夾描述"
+  },
+  "folderNameRequired": {
+    "message": "請輸入資料夾名稱。"
+  },
+  "folderNameTooLong": {
+    "message": "資料夾名稱最多 128 個字元。"
+  },
+  "folderNameInvalid": {
+    "message": "名稱包含不支援的控制字元或方向字元。"
+  },
+  "descriptionTooLong": {
+    "message": "描述最多 300 個字元。"
+  },
+  "createFolder": {
+    "message": "建立資料夾"
+  },
+  "createFolderTitle": {
+    "message": "建立資料夾"
+  },
+  "createFolderMessage": {
+    "message": "建立新的頂層資料夾。"
+  },
+  "createSubfolderMessage": {
+    "message": "在所選資料夾內建立子資料夾。"
+  },
+  "renameFolderTitle": {
+    "message": "重新命名資料夾"
+  },
+  "deleteFolderTitle": {
+    "message": "刪除資料夾"
+  },
+  "moveFolderTitle": {
+    "message": "移動資料夾"
+  },
+  "moveFolderMessage": {
+    "message": "選擇目標位置。資料夾不能移動到自身內部。"
+  },
+  "moveReposTitle": {
+    "message": "移動儲存庫"
+  },
+  "moveReposMessage": {
+    "message": "為 $1 個所選儲存庫選擇目標位置。"
+  },
+  "confirmPublicFolderTitle": {
+    "message": "將資料夾設為公開"
+  },
+  "privateConflictNotice": {
+    "message": "私有分類與已發布分類不一致，需要處理。"
+  },
+  "loadingRepositories": {
+    "message": "正在載入儲存庫…"
+  },
+  "repositoriesCount": {
+    "message": "$1 個儲存庫"
+  },
+  "noLayoutHint": {
+    "message": "新增資料夾來整理此儲存庫列表。"
+  },
+  "editingFolders": {
+    "message": "正在編輯資料夾"
+  },
+  "folderActions": {
+    "message": "$1 的資料夾操作"
+  },
+  "repoActions": {
+    "message": "$1 的儲存庫操作"
+  },
+  "selectedCount": {
+    "message": "已選擇 $1 個"
+  },
+  "clear": {
+    "message": "清除"
+  },
+  "emptyFolder": {
+    "message": "此資料夾為空"
+  },
+  "noMatches": {
+    "message": "沒有符合的儲存庫"
+  },
+  "uncategorizedRoot": {
+    "message": "未分類（根目錄）"
+  },
+  "uncategorizedShort": {
+    "message": "未分類"
+  },
+  "folderSearch": {
+    "message": "搜尋資料夾"
+  },
+  "chooseFolderTitle": {
+    "message": "選擇目標"
+  },
+  "moveHere": {
+    "message": "移動到這裡"
+  },
+  "noFolders": {
+    "message": "沒有資料夾"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "confirm": {
+    "message": "確認"
+  },
+  "save": {
+    "message": "儲存"
+  },
+  "advancedSettings": {
+    "message": "進階設定"
+  },
+  "confirmPublicPublishTitle": {
+    "message": "發布公開分類"
+  },
+  "confirmPrivatePublishTitle": {
+    "message": "發布私有分類"
+  },
+  "editPublished": {
+    "message": "編輯已發布分類"
+  },
+  "reviewConflicts": {
+    "message": "檢查分類衝突"
+  },
+  "conflictIntro": {
+    "message": "已發布分類與私有分類都發生了變化。請選擇採用哪一側的值。預設保留私有值；未解決的衝突會阻止私有發布。"
+  },
+  "usePublicAll": {
+    "message": "全部採用已發布"
+  },
+  "usePrivateAll": {
+    "message": "全部保留私有"
+  },
+  "conflictBase": {
+    "message": "上一版本"
+  },
+  "conflictPublicValue": {
+    "message": "已發布值"
+  },
+  "conflictPrivateValue": {
+    "message": "私有值"
+  },
+  "usePublic": {
+    "message": "採用已發布"
+  },
+  "usePrivate": {
+    "message": "保留私有"
+  },
+  "resetConflicts": {
+    "message": "恢復預設"
+  },
+  "noConflicts": {
+    "message": "沒有未解決的衝突。"
+  },
+  "conflictName": {
+    "message": "資料夾名稱"
+  },
+  "conflictDescription": {
+    "message": "資料夾描述"
+  },
+  "conflictParent": {
+    "message": "資料夾位置"
+  },
+  "conflictDeleted": {
+    "message": "資料夾刪除"
+  },
+  "conflictMembership": {
+    "message": "儲存庫歸類"
+  },
+  "fillEditor": {
+    "message": "填入編輯器"
+  },
+  "editorFilled": {
+    "message": "設定已填入。請檢查檔案，然後使用 GitHub 介面提交。"
+  },
+  "editorNotFound": {
+    "message": "尚未找到 GitHub 編輯器。載入完成後可再次點選「填入編輯器」。"
+  },
+  "editorChecking": {
+    "message": "正在驗證目標並準備編輯器…"
   }
 }

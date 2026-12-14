@@ -29,5 +29,13 @@ positive private visibility and a recognized default-branch file payload.
 No private remote cache is persisted. Publication tasks expire after 30
 minutes and are scoped by identity, target and configuration kind. Clipboard
 copy rechecks the exact editor URL, repository visibility and remote version;
-the user confirms the commit. The private probe and editor page integration
-remain experimental pending authenticated production testing.
+the user confirms the commit.
+
+Native editor handoff fills only a recognized editor on the exact expected URL
+and never locates, focuses or clicks a commit control. Publishing is blocked
+when the viewer is not the owner or a verified organization editor, when the
+target or repository visibility changed, when the page was reached through a
+filter or partial pagination, or when a private merge conflict is unresolved.
+Any failed check preserves the previous state and leaves the user on the native
+page. Full private-chain acceptance against real test repositories is still
+pending; the implementation fails closed until then.

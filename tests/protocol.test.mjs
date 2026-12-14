@@ -12,7 +12,7 @@ import {
   boundedText,
   LIMIT,
 } from "../src/protocol.ts";
-import { nextURL } from "../src/github.ts";
+import { nextURL } from "../src/github/page.ts";
 const parse = (folders) => parseLayout(JSON.stringify({ version: 1, folders }));
 const folder = (id, extra = {}) => ({ id, name: id, ...extra });
 test("published examples parse", () => {
@@ -118,6 +118,25 @@ test("pagination rejects other origins, accounts, filters and requests", () => {
     "/alice/repo",
   ])
     assert.equal(nextURL(href, base, t), null);
+  const typed =
+    "https://github.com/alice?tab=repositories&q=&type=&language=&sort=name";
+  const tt = targetFromURL(typed);
+  assert.equal(
+    nextURL("?tab=repositories&q=&type=&language=&sort=name&page=2", typed, tt),
+    typed + "&page=2",
+  );
+  assert.equal(
+    nextURL("?language=&page=2&q=&sort=name&tab=repositories", typed, tt),
+    "https://github.com/alice?language=&page=2&q=&sort=name&tab=repositories",
+  );
+  assert.equal(
+    nextURL(
+      "?tab=repositories&q=&type=forks&language=&sort=name&page=2",
+      typed,
+      tt,
+    ),
+    null,
+  );
 });
 test("three-way merge preserves edits and admits remote additions", () => {
   const base = parse([
@@ -146,7 +165,7 @@ test("stream size enforced without Content-Length", async () => {
   await assert.rejects(boundedText(new Response(new Uint8Array([255])), 8));
 });
 test("first page discovery preserves existing filters", async () => {
-  const { firstURL } = await import("../src/github.ts");
+  const { firstURL } = await import("../src/github/page.ts");
   const url = "https://github.com/alice?tab=repositories&q=abc&page=3";
   assert.equal(
     firstURL(url, targetFromURL(url)),

@@ -11,8 +11,8 @@
     "verify": "node scripts/verify.mjs",
     "verify:tag": "node scripts/version.mjs",
     "package": "npm run build && node scripts/package.mjs",
-    "format": "prettier --write src scripts tests spec manifests _locales docs README.md README.zh-CN.md .github/workflows package.json tsconfig.json",
-    "format:check": "prettier --check src scripts tests spec manifests _locales docs README.md README.zh-CN.md .github/workflows package.json tsconfig.json"
+    "format": "prettier --write src scripts tests tools spec manifests _locales docs README.md README.zh-CN.md .github/workflows package.json tsconfig.json",
+    "format:check": "prettier --check src scripts tests tools spec manifests _locales docs README.md README.zh-CN.md .github/workflows package.json tsconfig.json"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

@@ -22,7 +22,7 @@ for (const browser of ["chromium", "firefox"]) {
     out + "/manifest.json",
     JSON.stringify({ ...manifest, version }, null, 2) + "\n",
   );
-  await cp("src/content.css", out + "/content.css");
+  await cp("src/ui/styles.css", out + "/content.css");
   await cp("_locales", out + "/_locales", { recursive: true });
   await cp("LICENSE", out + "/LICENSE");
 }
@@ -57,8 +57,11 @@ await build({
     {
       name: "userscript-platform",
       setup(build) {
-        build.onResolve({ filter: /^\.\/browser\.ts$/ }, (args) => ({
-          path: resolve(args.resolveDir, "userscript-platform.ts"),
+        build.onResolve({ filter: /browser\.ts$/ }, (args) => ({
+          path: resolve(
+            args.resolveDir,
+            args.path.replace(/browser\.ts$/, "userscript-platform.ts"),
+          ),
         }));
       },
     },

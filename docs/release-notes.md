@@ -1,5 +1,45 @@
 # Release notes
 
+## Next development build (unreleased)
+
+- Native GitHub visual refactor built on observed production DOM, Primer
+  variables and vendored Octicons; no runtime framework, CDN or emoji icons.
+- Shared grouped tree for the legacy user list and the React organization list,
+  with native filtering, sorting, pagination, Turbo navigation and complete
+  Original List restoration.
+- Single-file configuration dialog, publish previews for public and full
+  layouts, target and privacy checks, pending-task status and advanced JSON.
+- Three-way private/public merge with explicit per-conflict resolution; private
+  classification is never silently discarded.
+- Same-origin private discovery from authenticated HTML and embedded page data,
+  with no Cookie, token or private API access and fail-closed degradation.
+- Native editor handoff that revalidates identity, target, path, branch and
+  visibility, fills the editor when safe and never activates Commit. Clipboard
+  copy remains the fallback.
+- Real GitHub acceptance completed for public personal and organization views,
+  anonymous viewing, search/filter/sort/history, narrow layout, dark theme,
+  local editing, drag-and-drop, public and private publish previews, native
+  editor handoff, same-origin private discovery, and merged private display.
+- User-authorized public and private test configurations were committed by the
+  user through GitHub's own editor; the extension never clicked Commit.
+- Expand-all/collapse-all, filter input, mode switches and folder building were
+  tuned to avoid needless full-tree rebuilds and live-row re-parenting.
+
+### Limitations
+
+- Conflict resolution is covered by unit fixtures but the live divergent
+  public/private conflict flow and the reverse publish order still need a real
+  acceptance pass.
+- Chromium and Firefox extension smoke tests install the real extensions but use
+  synthetic GitHub HTML fixtures, so they do not cover every live DOM variation.
+- Violentmonkey MV3 installation, confirmation and anonymous GitHub injection
+  were verified. Actual Tampermonkey installation remains to be verified.
+- Grouped userscript rendering with a published public configuration is covered
+  by the smoke test but was not exercised through a real manager on live GitHub.
+- Firefox ZIP is unsigned and supports temporary installation only.
+
+## 0.1.0
+
 First formal RepoCanopy release, distributed from GitHub Releases.
 
 - Self-contained Userscript with isolated userscript-manager storage; Chromium
@@ -9,27 +49,41 @@ First formal RepoCanopy release, distributed from GitHub Releases.
 - Public projection checks current public repository visibility; publishing
   uses GitHub's native editor with explicit user commit confirmation.
 
-## Current limitations
-
-- Private repository layout reading and synchronization remain experimental.
-  Authenticated production GitHub access, permission transitions, cross-device
-  private synchronization, native editor integration and concurrent public/private
-  conflict resolution have not completed real-world acceptance testing.
-- Chromium and Firefox extension smoke tests use actual installed extensions
-  against synthetic GitHub HTML fixtures. They do not prove compatibility with
-  every live GitHub DOM variation or native interaction.
-- Userscript tests use simulated GM storage. Actual Tampermonkey and
-  Violentmonkey installation, update behavior and real-browser compatibility
-  remain to be independently verified.
-- Native publishing uses an explicit copy/paste fallback; automatic editor
-  filling is not verified. Firefox ZIP is unsigned and supports temporary
-  installation only.
-
 ## 中文说明
 
-首次正式发行包含油猴脚本、Chromium 和 Firefox 扩展。私有仓库读取与同步仍为试验
-功能，真实 GitHub 登录、权限变化、跨设备私有同步、原生编辑器和公私并发冲突尚未
-完成生产环境验收。Chromium 与 Firefox 使用真实浏览器安装扩展，但测试页面为模拟
-GitHub 页面；油猴脚本测试使用模拟 GM 存储，Tampermonkey、Violentmonkey 实际安装、
-自动更新及真实浏览器兼容性尚待验证。原生发布使用手动复制粘贴，Firefox ZIP 未签名，
-仅支持临时安装。
+### 下一个开发版本（未发布）
+
+- 基于真实 GitHub DOM、Primer 变量和内置 Octicons 的原生视觉重构，无运行时
+  框架、CDN 或 emoji 图标。
+- 用户列表与 React 组织列表共用分组树，支持原生筛选、排序、翻页、Turbo
+  导航与原始列表完整恢复。
+- 单文件配置对话框、公开/完整发布预览、目标与隐私检查、待发布状态和高级
+  JSON。
+- 公开/私有三路合并与逐项冲突选择，私有归类不会被静默丢弃。
+- 仅从已登录可见的同一 GitHub 源 HTML 和内嵌数据发现私有布局，不读取
+  Cookie/Token、不调用私有 API，失败时安全回退。
+- 原生编辑器交接会重新校验身份、目标、路径、分支和可见性，仅在安全时填充，
+  绝不点击 Commit；复制到剪贴板作为回退。
+- 已完成真实 GitHub 的公开个人/组织页面、匿名访问、搜索/筛选/排序/历史、
+  窄屏、深色主题、本地编辑、拖拽与公开/私有发布预览验收。
+- 经用户授权的公开与私有测试配置均由用户在 GitHub 原生编辑器中检查并提交；
+  扩展从未点击 Commit。
+- 私有配置通过已登录的同一 GitHub 源 React 页面发现并在内存中合并；原生编辑器
+  自动填充与私有发布均已回读验证。
+- 展开/折叠、筛选输入、模式切换与文件夹构建已避免不必要的全树重建和原生行搬运。
+
+#### 已知限制
+
+- 冲突解决由单元测试覆盖，但真实公开/私有分歧冲突流程与反向发布顺序仍待验收。
+- Chromium 和 Firefox 扩展冒烟测试使用真实安装，但页面为模拟 GitHub HTML，
+  不覆盖所有真实 DOM 变体。
+- 已验证 Violentmonkey MV3 的真实安装、确认与匿名 GitHub 页面注入；
+  Tampermonkey 实际安装仍待验证。油猴脚本在真实管理器下渲染已发布公开配置
+  的场景由冒烟测试覆盖，尚未在真实 GitHub 上执行。
+- Firefox ZIP 未签名，仅支持临时安装。
+
+### 0.1.0
+
+首次正式发行包含油猴脚本、Chromium 和 Firefox 扩展。提供开放仓库文件夹协议、
+多层文件夹、多成员归属、个人布局、草稿编辑、撤销/重做和公开布局导出。公开
+投影会重新确认仓库可见性；发布使用 GitHub 原生编辑器并由用户自行确认提交。

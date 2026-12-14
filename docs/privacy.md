@@ -9,8 +9,16 @@ GitHub page requests. Local classifications and public configuration cache are
 stored solely in browser extension storage, separated by visitor and target.
 Private repository names never become public export references. Uninstalling
 removes extension storage according to the browser's own rules. The extension
-does not synchronize private data or write to GitHub. Publishing is a manual
-action by the user.
+never writes to GitHub. Publishing is a manual action by the user.
+
+Private layout discovery uses only ordinary same-origin GitHub HTML and embedded
+page data that the signed-in viewer can already read from the fixed private
+configuration repository. It does not read, export or record Cookie, token,
+password or other authentication credentials, and does not send them to any
+other origin. The discovered private layout lives in page memory, is merged
+temporarily and expires; it is not written to extension storage as a remote
+private cache. Missing visibility or a failed same-origin check degrades to the
+public layout instead of retrying through an authenticated API.
 
 Userscript drafts and pending publications use the script manager's isolated
 storage. Extension drafts use extension-local storage, never browser sync.

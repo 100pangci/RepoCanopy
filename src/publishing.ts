@@ -1,5 +1,5 @@
 import { ext, tr } from "./browser.ts";
-import { viewer } from "./github.ts";
+import { viewer } from "./github/page.ts";
 import { account, flatten, parseLayout, type Target } from "./protocol.ts";
 import { parsePrivateLayout } from "./private-layout.ts";
 import {
@@ -143,11 +143,13 @@ export const cancelPublication = (
   kind: ConfigKind,
 ) => ext.storage.local.remove(key(identity, target, kind));
 
-// Native editor fallback: no automatic DOM injection of the payload, and
-// no click on Commit. The user explicitly copies after a fresh target check.
+// Native editor handoff. The prepared JSON is filled into GitHub's own editor
+// only after a fresh target check. The Commit button is never clicked.
 let activePanel: HTMLElement | null = null;
 let panelURL = "";
 let panelIdentity: string | null = null;
+let panelTask: Task | null = null;
+
 export function clearPublishingEditor() {
   if (
     activePanel &&
@@ -157,18 +159,80 @@ export function clearPublishingEditor() {
   ) {
     activePanel.remove();
     activePanel = null;
+    panelTask = null;
   }
 }
+
+function editorCandidates(): HTMLElement[] {
+  const main = document.querySelector("main") ?? document.body;
+  return [
+    ...main.querySelectorAll<HTMLElement>(
+      '.cm-content[contenteditable="true"], [data-testid="code-editor"] .cm-content, .CodeMirror textarea, textarea#code-editor, textarea[name="value"], textarea[data-testid*="editor"]',
+    ),
+  ].filter(
+    (element) =>
+      element.isConnected &&
+      !element.closest(
+        "[data-repocanopy-publish], [data-repocanopy], .rc-dialog",
+      ) &&
+      !(element as HTMLTextAreaElement).readOnly &&
+      !(element as HTMLTextAreaElement).disabled &&
+      element.getAttribute("aria-label") !== "Search" &&
+      !element.closest('input[type="search"]'),
+  );
+}
+
+function fillTextarea(element: HTMLTextAreaElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(
+    HTMLTextAreaElement.prototype,
+    "value",
+  )?.set;
+  setter?.call(element, value);
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function fillContentEditable(element: HTMLElement, value: string) {
+  element.focus();
+  const selection = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  const inserted = document.execCommand("insertText", false, value);
+  if (!inserted) {
+    document.execCommand("selectAll");
+    document.execCommand("insertText", false, value);
+  }
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+async function fillNativeEditor(value: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const candidates = editorCandidates();
+    for (const element of candidates) {
+      if (element instanceof HTMLTextAreaElement) {
+        if (element.dataset.repocanopyFilled === "true") continue;
+        fillTextarea(element, value);
+        element.dataset.repocanopyFilled = "true";
+        if (element.value.includes('"folders"')) return true;
+      } else if (element.isContentEditable) {
+        fillContentEditable(element, value);
+        if (element.textContent?.includes('"folders"')) {
+          element.dataset.repocanopyFilled = "true";
+          return true;
+        }
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  return false;
+}
+
 export async function attachPublishingEditor() {
   clearPublishingEditor();
   const identity = viewer(document);
   const url = location.href;
-  for (const existing of document.querySelectorAll(
-    "[data-repocanopy-publish]",
-  )) {
-    if (!identity || !validIdentity(identity) || !existing.isConnected)
-      existing.remove();
-  }
   if (!identity || !validIdentity(identity)) return;
   const parts = new URL(url).pathname.split("/").filter(Boolean);
   if (
@@ -177,54 +241,98 @@ export async function attachPublishingEditor() {
     !["edit", "new"].includes(parts[2])
   )
     return;
+  if (document.querySelector("[data-repocanopy-publish]")) return;
   const owner = parts[0].toLowerCase();
   const kind = parts[1] === "repocanopy-private" ? "private" : "public";
   for (const organization of [false, true]) {
     const target = { owner, organization };
     const task = await load(identity, target, kind);
-    if (
-      !task ||
-      editorURL(stateOf(task)) !== url ||
-      location.href !== url ||
-      !validIdentity(identity) ||
-      document.querySelector("[data-repocanopy-publish]")
-    )
+    if (!task || editorURL(stateOf(task)) !== url || location.href !== url)
       continue;
     const panel = document.createElement("section");
     panel.dataset.repocanopyPublish = "true";
-    panel.className = "rc-root";
+    panel.className = "rc-publish-panel rc-publish-handoff";
+    const heading = document.createElement("h3");
+    heading.className = "rc-publish-heading";
+    heading.textContent = tr("publishLayoutTitle");
     const note = document.createElement("p");
+    note.className = "rc-publish-note";
     note.textContent = tr("nativeCommitGuide");
     const status = document.createElement("p");
+    status.className = "rc-publish-notice";
     status.setAttribute("role", "status");
+    status.textContent = tr("checking");
+    const actions = document.createElement("div");
+    actions.className = "rc-publish-actions";
+    const fill = document.createElement("button");
+    fill.type = "button";
+    fill.className = "btn btn-sm btn-primary";
+    fill.textContent = tr("fillEditor");
     const copy = document.createElement("button");
     copy.type = "button";
+    copy.className = "btn btn-sm";
     copy.textContent = tr("copyPrepared");
-    copy.onclick = async () => {
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "btn btn-sm";
+    cancel.textContent = tr("cancelPending");
+    actions.append(fill, copy, cancel);
+    panel.append(heading, note, actions, status);
+    document.querySelector("main")?.prepend(panel);
+    activePanel = panel;
+    panelURL = url;
+    panelIdentity = identity;
+    panelTask = task;
+
+    const freshTask = async () => {
+      const currentTask = await load(identity, target, kind);
+      if (
+        !currentTask ||
+        currentTask.created !== task.created ||
+        currentTask.body !== task.body
+      )
+        throw Error("Publication expired");
+      const current = await remote(currentTask);
+      if (current.body !== currentTask.base) throw Error("Concurrent edit");
+      await verifyPublicBody(currentTask);
+      if (
+        location.href !== url ||
+        !validIdentity(identity) ||
+        !panel.isConnected
+      )
+        throw Error("Page changed");
+      return currentTask;
+    };
+
+    const fillOnce = async () => {
+      fill.disabled = true;
+      try {
+        const currentTask = await freshTask();
+        const value = JSON.stringify(JSON.parse(currentTask.body), null, 2);
+        status.textContent = tr("editorChecking");
+        if (await fillNativeEditor(value)) {
+          status.textContent = tr("editorFilled");
+        } else {
+          status.textContent = tr("editorNotFound");
+          copy.disabled = false;
+        }
+      } catch {
+        status.textContent = tr("publishBlocked");
+      } finally {
+        fill.disabled = false;
+      }
+    };
+
+    fill.addEventListener("click", () => void fillOnce());
+    copy.addEventListener("click", async () => {
       copy.disabled = true;
       try {
-        const currentTask = await load(identity, target, kind);
-        if (
-          !currentTask ||
-          currentTask.created !== task.created ||
-          currentTask.body !== task.body
-        )
-          throw Error("Publication expired");
-        const current = await remote(currentTask);
-        if (current.body !== currentTask.base) throw Error("Concurrent edit");
-        await verifyPublicBody(currentTask);
-        if (
-          location.href !== url ||
-          !validIdentity(identity) ||
-          !panel.isConnected
-        )
-          throw Error("Page changed");
+        const currentTask = await freshTask();
         const value = JSON.stringify(JSON.parse(currentTask.body), null, 2);
         try {
           await navigator.clipboard.writeText(value);
           status.textContent = tr("copied");
         } catch {
-          // Explicit native dialog fallback, never place private JSON in page DOM.
           if (location.href === url && validIdentity(identity))
             window.prompt(tr("manualCopy"), value);
         }
@@ -233,19 +341,14 @@ export async function attachPublishingEditor() {
       } finally {
         copy.disabled = false;
       }
-    };
-    const cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.textContent = tr("cancelPending");
-    cancel.onclick = async () => {
+    });
+    cancel.addEventListener("click", async () => {
       await cancelPublication(identity, target, kind);
       panel.remove();
-    };
-    panel.append(note, copy, cancel, status);
-    document.querySelector("main")?.prepend(panel);
-    activePanel = panel;
-    panelURL = url;
-    panelIdentity = identity;
+      activePanel = null;
+      panelTask = null;
+    });
+    void fillOnce();
     return;
   }
 }
