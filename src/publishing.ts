@@ -119,6 +119,9 @@ export const cancelPublication = (identity: string, target: Target, kind: Config
 export async function attachPublishingEditor() {
   const identity = viewer(document);
   const url = location.href;
+  for (const existing of document.querySelectorAll("[data-repocanopy-publish]")) {
+    if (!identity || !validIdentity(identity) || !existing.isConnected) existing.remove();
+  }
   if (!identity || !validIdentity(identity)) return;
   const parts = new URL(url).pathname.split("/").filter(Boolean);
   if (parts.length < 4 || !account(parts[0]) || !["edit", "new"].includes(parts[2]))
@@ -152,8 +155,15 @@ export async function attachPublishingEditor() {
         await verifyPublicBody(currentTask);
         if (location.href !== url || !validIdentity(identity) || !panel.isConnected)
           throw Error("Page changed");
-        await navigator.clipboard.writeText(JSON.stringify(JSON.parse(currentTask.body), null, 2));
-        status.textContent = tr("copied");
+        const value = JSON.stringify(JSON.parse(currentTask.body), null, 2);
+        try {
+          await navigator.clipboard.writeText(value);
+          status.textContent = tr("copied");
+        } catch {
+          // Explicit native dialog fallback, never place private JSON in page DOM.
+          if (location.href === url && validIdentity(identity))
+            window.prompt(tr("manualCopy"), value);
+        }
       } catch {
         status.textContent = tr("publishBlocked");
       } finally {

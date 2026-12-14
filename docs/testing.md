@@ -31,3 +31,15 @@ executed on GitHub Actions Ubuntu 24.04.
 To repeat, run `npm ci`, `npm run package`, `npm test`,
 `npx playwright install chromium`, `node tests/browser-smoke.mjs`, and
 `node tests/firefox-smoke.mjs` with Firefox, GeckoDriver and OpenSSL installed.
+
+## Userscript and private/publishing development branch
+
+Public inventory, projection, private envelope and native publishing path
+checks have unit coverage. Private same-origin probes and native editor
+clipboard fallback are experimental: no authenticated production GitHub
+browser session is available in this development environment. A failed
+identity, private visibility or file-page check must block the operation,
+rather than falling back to an authenticated API or cross-origin redirect.
+The private probe is explicit and its result is temporary, not a persisted
+private remote cache. Userscript manager installation tests and production
+native-editor behavior require manual acceptance.

@@ -5,6 +5,7 @@ import {
   LIMIT,
   parseLayout,
   repoName,
+  targetFromURL,
   type Layout,
   type Target,
 } from "./protocol.ts";
@@ -141,10 +142,23 @@ export async function readPrivateState(
   const doc = await webPage(root, identity, signal);
   privateProof(doc, d.owner, d.repo);
   const data = embeddedCode(doc);
+  // Public=false alone could describe an internal repository. Require
+  // a positive private visibility indicator from the repository header.
+  const header = doc.querySelector("#repository-container-header");
+  if (!header || ![...header.querySelectorAll(".Label")].some((el) => el.textContent?.trim() === "Private"))
+    throw Error("Private visibility not confirmed");
   const branch = data.repo?.defaultBranch;
   const encoded = branchPath(branch);
   // A 404 on an authenticated HTML page cannot prove file absence: it
   // could also mean denied access. Do not prepare a private write in that case.
+  if (
+    data.tree?.items &&
+    Array.isArray(data.tree.items) &&
+    Number.isInteger(data.tree.totalCount) &&
+    data.tree.items.length === data.tree.totalCount &&
+    !data.tree.items.some((item: {name?: string}) => item.name === d.path)
+  )
+    return { ...d, kind: "private", branch, body: null };
   const blob = await webPage(root + "/blob/" + encoded + "/" + d.path, identity, signal);
   privateProof(blob, d.owner, d.repo);
   const payload = embeddedCode(blob);
@@ -171,4 +185,13 @@ export function editorURL(state: RemoteState): string {
   return state.body === null
     ? root + "/new/" + branch + "?filename=" + encodeURIComponent(state.path)
     : root + "/edit/" + branch + "/" + state.path;
+}
+
+export async function verifyViewer(url: string, identity: string, signal?: AbortSignal) {
+  if (!account(identity) || !targetFromURL(url) || location.href !== url)
+    throw Error("Invalid session check");
+  const u = new URL(url);
+  await webPage(u.pathname + u.search, identity, signal);
+  if (location.href !== url || viewer(document) !== identity)
+    throw Error("Session changed");
 }

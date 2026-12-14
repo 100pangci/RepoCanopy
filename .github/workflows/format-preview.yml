@@ -1,0 +1,22 @@
+name: Format preview (temporary development)
+on:
+  push:
+    branches: [feat/userscript-layout-sync]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format
+      - run: |
+          node --input-type=module -e 'import {execFileSync} from "node:child_process"; import {readFileSync} from "node:fs"; for (const path of execFileSync("git",["diff","--name-only"],{encoding:"utf8"}).trim().split("\n").filter(Boolean)) { const data=readFileSync(path).toString("base64"); console.log("RC_FORMAT_FILE "+path); for(let i=0;i<data.length;i+=2000) console.log("RC_FORMAT_DATA "+data.slice(i,i+2000)); console.log("RC_FORMAT_END"); }'
+      - run: npm run check
+      - run: npm test
+      - run: npm run package && npm run verify

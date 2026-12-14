@@ -84,3 +84,18 @@ compatible userscript manager. It shares the extension core, uses isolated
 GM storage and credentialless native Fetch for public configuration. No
 `@connect`, remote `@require`, or third-party service is required. Actual
 Tampermonkey and Violentmonkey installation tests are pending.
+
+## Editing and publishing (development branch)
+
+Use Public layout editing or Full layout editing on your repositories page.
+Folder visibility is available in each folder's Actions menu. New or changed
+folder metadata requires explicit public approval. Use Publish layout to check
+the anonymous public inventory and review both trees. Prepare a public or
+private publication independently, follow the native GitHub editor link, copy
+the verified configuration, paste and confirm the commit yourself. Back on
+the repositories page, verify the corresponding publication. Local draft
+saving does not publish. If the repository is missing, use GitHub's native
+creation page first. Private file discovery is experimental, explicit and
+fails closed; native editor autofill and automatic private sync are not
+claimed. The user must verify a private repository and may need to create the
+initial configuration via GitHub before the probe can read it.

@@ -175,5 +175,104 @@
   },
   "removeMembership": {
     "message": "從此資料夾移除"
+  },
+  "publicEdit": {
+    "message": "公開版面編輯"
+  },
+  "full": {
+    "message": "完整版面編輯"
+  },
+  "syncPrivate": {
+    "message": "嘗試私人同步"
+  },
+  "checking": {
+    "message": "正在檢查 GitHub…"
+  },
+  "privateLoaded": {
+    "message": "私人版面已讀取（實驗功能，暫時顯示）"
+  },
+  "privateUnavailable": {
+    "message": "私人版面無法使用。請開啟原生設定儲存庫或匯入本機版面。"
+  },
+  "publishLayout": {
+    "message": "發佈版面"
+  },
+  "publishIntro": {
+    "message": "預覽並審查公開和完整版面，發佈前將重新確認儲存庫可見性。"
+  },
+  "publicPreview": {
+    "message": "公開預覽"
+  },
+  "privatePreview": {
+    "message": "私人預覽"
+  },
+  "publishSummary": {
+    "message": "資料夾：$1 → $2；新增分類關係：$3；移除：$4"
+  },
+  "previewReady": {
+    "message": "已檢查可見性。請審查公開資料夾中繼資料；Git 歷史可能保留舊儲存庫名稱。"
+  },
+  "confirmPublicPublish": {
+    "message": "透過 GitHub 編輯器發佈已審查的公開版面？"
+  },
+  "confirmPrivatePublish": {
+    "message": "為已驗證的私人儲存庫準備完整版面？"
+  },
+  "publishPublic": {
+    "message": "發佈公開設定"
+  },
+  "publishPrivate": {
+    "message": "發佈私人設定"
+  },
+  "saveDraft": {
+    "message": "儲存本機草稿"
+  },
+  "draftSaved": {
+    "message": "草稿已儲存在本機"
+  },
+  "verifyPublic": {
+    "message": "驗證公開發佈"
+  },
+  "verifyPrivate": {
+    "message": "驗證私人發佈"
+  },
+  "published": {
+    "message": "已發佈並驗證"
+  },
+  "pendingCommit": {
+    "message": "等待你在 GitHub 提交"
+  },
+  "publishConflict": {
+    "message": "遠端設定已變更，請先處理衝突"
+  },
+  "noPending": {
+    "message": "沒有待發佈工作"
+  },
+  "publishBlocked": {
+    "message": "發佈已阻止：身分、權限、可見性、遠端版本或網路未通過驗證。"
+  },
+  "nativeCommitGuide": {
+    "message": "重新驗證目標後複製設定，貼至 GitHub 編輯器並自行確認 Commit。返回儲存庫清單驗證。"
+  },
+  "copyPrepared": {
+    "message": "複製待發佈設定"
+  },
+  "cancelPending": {
+    "message": "取消待發佈工作"
+  },
+  "confirmCancelPending": {
+    "message": "取消兩種待發佈工作？"
+  },
+  "publicTarget": {
+    "message": "公開目標"
+  },
+  "privateTarget": {
+    "message": "私人目標"
+  },
+  "createRepoGuide": {
+    "message": "在 GitHub 建立缺少的儲存庫（私人目標必須設為 Private）"
+  },
+  "manualCopy": {
+    "message": "將已驗證的設定複製到 GitHub 原生編輯器。"
   }
 }
