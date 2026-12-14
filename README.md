@@ -1,5 +1,10 @@
 # RepoCanopy
 
+**[Install Userscript](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy.user.js)** ·
+[Chromium ZIP](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy-chromium.zip) ·
+[Firefox ZIP](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy-firefox.zip) ·
+[All releases](https://github.com/100pangci/RepoCanopy/releases)
+
 Open, decentralized repository folders for GitHub. Publish a JSON directory
 structure in your own public repository; compatible visitors see that structure
 directly on your GitHub repositories tab. No server, OAuth, API token, telemetry,
@@ -10,12 +15,18 @@ or change to actual repository ownership.
 
 ## Install
 
-Download the appropriate ZIP from [Releases](https://github.com/100pangci/RepoCanopy/releases)
-or download the initial unsigned packages from [downloads](downloads/), or build locally. Extract it. Chromium: visit `chrome://extensions`, enable
-Developer mode, choose Load unpacked, select the extracted directory.
-Firefox: visit `about:debugging#/runtime/this-firefox`, choose Load Temporary
-Add-on and select its manifest.json or ZIP. Permanent Firefox installation needs
-Mozilla signing; these packages are unsigned. Reload GitHub after installation.
+**Recommended:** Install Tampermonkey or Violentmonkey, then click
+[Install Userscript](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy.user.js) and confirm installation in your manager.
+The script checks for updates through the latest GitHub Release.
+
+For standalone extensions, download and extract the
+[Chromium ZIP](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy-chromium.zip) or
+[Firefox ZIP](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy-firefox.zip).
+Chromium: open `chrome://extensions`, enable Developer mode, select Load
+unpacked and choose the extracted directory. Firefox: open
+`about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on and
+select the ZIP or extracted manifest.json. Permanent Firefox installation
+requires Mozilla signing; these ZIPs are unsigned. Reload GitHub after installation.
 
 ## Publish your layout
 
@@ -85,7 +96,7 @@ GM storage and credentialless native Fetch for public configuration. No
 `@connect`, remote `@require`, or third-party service is required. Actual
 Tampermonkey and Violentmonkey installation tests are pending.
 
-## Editing and publishing (development branch)
+## Editing and publishing (experimental private features)
 
 Use Public layout editing or Full layout editing on your repositories page.
 Folder visibility is available in each folder's Actions menu. New or changed

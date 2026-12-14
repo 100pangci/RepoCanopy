@@ -8,7 +8,7 @@ original list restoration, account navigation, asynchronous races and page-two
 entry; cache tests cover credentialless requests, ETag, TTL, negative cache and
 cross-target message rejection.
 
-## Verified initial release
+## Verified initial development build
 
 The [GitHub Actions run](https://github.com/100pangci/RepoCanopy/actions/runs/49141221560)
 passed all three jobs:
@@ -32,7 +32,7 @@ To repeat, run `npm ci`, `npm run package`, `npm test`,
 `npx playwright install chromium`, `node tests/browser-smoke.mjs`, and
 `node tests/firefox-smoke.mjs` with Firefox, GeckoDriver and OpenSSL installed.
 
-## Userscript and private/publishing development branch
+## Userscript and private/publishing features
 
 Public inventory, projection, private envelope and native publishing path
 checks have unit coverage. Private same-origin probes and native editor

@@ -2,19 +2,115 @@ name: Release packages
 on:
   push:
     tags: ["v*"]
+    branches: [main]
+    paths: [".github/workflows/release.yml"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (must match package.json)
+        required: true
+        type: string
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: repocanopy-release
+  cancel-in-progress: false
 jobs:
   release:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm run check && npm test && npm run package && npm run verify
-      - run: gh release create "$GITHUB_REF_NAME" artifacts/*.zip artifacts/RepoCanopy.user.js --generate-notes
+      - name: Validate release version and ref
+        id: version
         env:
+          REQUESTED_TAG: ${{ inputs.tag || github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          bootstrap=false
+          if [[ "$EVENT" == push && "$REF" == refs/heads/main ]]; then
+            # One-time first-release entry point. Remove this branch trigger after v0.1.0.
+            [[ "$tag" == v0.1.0 ]]
+            bootstrap=true
+          else
+            npm run verify:tag -- "$REQUESTED_TAG"
+            [[ "$(git rev-parse "refs/tags/$tag^{commit}")" == "$(git rev-parse HEAD)" ]]
+          fi
+          npm run verify:tag -- "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "bootstrap=$bootstrap" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run check
+      - run: npm test
+      - run: npm run package
+      - run: npm run verify
+      - run: node tests/userscript-smoke.mjs
+      - name: Install Chromium
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps chromium; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - run: node tests/browser-smoke.mjs
+      - run: firefox --version && geckodriver --version
+      - run: node tests/firefox-smoke.mjs
+      - name: Create initial tag or verify existing tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          BOOTSTRAP: ${{ steps.version.outputs.bootstrap }}
+        run: |
+          set -euo pipefail
+          git fetch --tags origin
+          if [[ "$BOOTSTRAP" == true ]] && ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+            git tag "$TAG" "$(git rev-parse HEAD)"
+            git push origin "refs/tags/$TAG"
+          fi
+          [[ "$(git rev-parse "refs/tags/$TAG^{commit}")" == "$(git rev-parse HEAD)" ]]
+          git ls-remote --exit-code origin "refs/tags/$TAG"
+      - name: Publish and validate release assets
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          names=(RepoCanopy.user.js RepoCanopy-chromium.zip RepoCanopy-firefox.zip)
+          if gh release view "$TAG" --json isDraft >/dev/null 2>&1; then
+            if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == true ]]; then
+              gh release upload "$TAG" "${names[@]/#/artifacts/}" --clobber
+            fi
+          else
+            gh release create "$TAG" --verify-tag --draft --title "RepoCanopy $TAG" --notes-file docs/release-notes.md "${names[@]/#/artifacts/}"
+          fi
+          expected="$(printf '%s\n' "${names[@]}" | sort)"
+          actual="$(gh release view "$TAG" --json assets --jq '.assets[].name' | sort)"
+          [[ "$actual" == "$expected" ]]
+          mkdir -p "$RUNNER_TEMP/release-verify"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/release-verify" --clobber
+          for name in "${names[@]}"; do
+            cmp "artifacts/$name" "$RUNNER_TEMP/release-verify/$name"
+          done
+          if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == true ]]; then
+            gh release edit "$TAG" --draft=false --latest
+          fi
+          [[ "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" == false ]]
+          for name in "${names[@]}"; do
+            curl --fail --location --retry 5 --retry-all-errors --silent --show-error \
+              "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$name" \
+              --output "$RUNNER_TEMP/release-verify/latest-$name"
+            cmp "artifacts/$name" "$RUNNER_TEMP/release-verify/latest-$name"
+            sha256sum "artifacts/$name"
+          done
+          echo "All three public latest-release downloads match validated build artifacts."

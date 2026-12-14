@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { build } from "esbuild";
-import { cp, mkdir, rm } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { latest, version } from "./version.mjs";
 for (const browser of ["chromium", "firefox"]) {
   const out = "dist/" + browser;
   await rm(out, { recursive: true, force: true });
@@ -14,7 +15,13 @@ for (const browser of ["chromium", "firefox"]) {
     legalComments: "inline",
     banner: { js: "// SPDX-License-Identifier: MPL-2.0" },
   });
-  await cp("manifests/" + browser + ".json", out + "/manifest.json");
+  const manifest = JSON.parse(
+    await readFile("manifests/" + browser + ".json", "utf8"),
+  );
+  await writeFile(
+    out + "/manifest.json",
+    JSON.stringify({ ...manifest, version }, null, 2) + "\n",
+  );
   await cp("src/content.css", out + "/content.css");
   await cp("_locales", out + "/_locales", { recursive: true });
   await cp("LICENSE", out + "/LICENSE");
@@ -24,7 +31,7 @@ const metadata = [
   "// ==UserScript==",
   "// @name RepoCanopy",
   "// @namespace https://github.com/100pangci/RepoCanopy",
-  "// @version 0.1.0",
+  "// @version " + version,
   "// @description Organize GitHub repositories with an open folder protocol.",
   "// @license MPL-2.0",
   "// @match https://github.com/*",
@@ -33,8 +40,8 @@ const metadata = [
   "// @grant GM_deleteValue",
   "// @run-at document-idle",
   "// @noframes",
-  "// @updateURL https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy.user.js",
-  "// @downloadURL https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy.user.js",
+  "// @updateURL " + latest + "RepoCanopy.user.js",
+  "// @downloadURL " + latest + "RepoCanopy.user.js",
   "// ==/UserScript==",
 ].join("\n");
 await build({

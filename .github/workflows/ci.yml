@@ -20,6 +20,7 @@ jobs:
       - run: npm test
       - run: npm run package
       - run: npm run verify
+      - run: node tests/userscript-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: RepoCanopy-extensions
