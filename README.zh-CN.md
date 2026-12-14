@@ -38,3 +38,9 @@ Firefox：打开 about:debugging#/runtime/this-firefox，临时加载 manifest.j
 Node 24，npm ci；执行 npm run check、npm test、npm run package、npm run verify。
 产物在 dist/ 和 artifacts/，不含运行时依赖。协议实现独立于浏览器，其他客户端
 可直接依据 spec/ 实现。项目使用 MPL-2.0。
+
+## 用户脚本
+
+发行包包含自包含的 `RepoCanopy.user.js`，使用脚本管理器隔离存储，
+与扩展共享核心代码。公开配置使用无凭据原生 Fetch，无跨站特权请求权限。
+Tampermonkey 和 Violentmonkey 实际安装测试尚待完成。

@@ -76,3 +76,11 @@ Third-party clients need only the independent [v1 specification](spec/README.md)
 and [JSON Schema](spec/v1.schema.json).
 
 License: MPL-2.0.
+
+## Userscript
+
+Install the self-contained `RepoCanopy.user.js` from release assets using a
+compatible userscript manager. It shares the extension core, uses isolated
+GM storage and credentialless native Fetch for public configuration. No
+`@connect`, remote `@require`, or third-party service is required. Actual
+Tampermonkey and Violentmonkey installation tests are pending.

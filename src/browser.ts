@@ -1,4 +1,4 @@
-type Storage = {
+export type Storage = {
   get(key: string): Promise<Record<string, unknown>>;
   set(value: Record<string, unknown>): Promise<void>;
   remove(key: string): Promise<void>;

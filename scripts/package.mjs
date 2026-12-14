@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 mkdirSync("artifacts", { recursive: true });
 for (const b of ["chromium", "firefox"]) {
@@ -7,3 +7,5 @@ for (const b of ["chromium", "firefox"]) {
   rmSync(output, { force: true });
   execFileSync("zip", ["-q", "-r", output, "."], { cwd: "dist/" + b });
 }
+
+copyFileSync("dist/RepoCanopy.user.js", "artifacts/RepoCanopy.user.js");

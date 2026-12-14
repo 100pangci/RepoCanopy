@@ -23,7 +23,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: RepoCanopy-extensions
-          path: artifacts/*.zip
+          path: artifacts/*
   browser:
     runs-on: ubuntu-24.04
     steps:
