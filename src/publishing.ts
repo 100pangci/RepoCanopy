@@ -149,7 +149,12 @@ let activePanel: HTMLElement | null = null;
 let panelURL = "";
 let panelIdentity: string | null = null;
 export function clearPublishingEditor() {
-  if (activePanel && (location.href !== panelURL || viewer(document) !== panelIdentity || !activePanel.isConnected)) {
+  if (
+    activePanel &&
+    (location.href !== panelURL ||
+      viewer(document) !== panelIdentity ||
+      !activePanel.isConnected)
+  ) {
     activePanel.remove();
     activePanel = null;
   }

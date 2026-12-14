@@ -319,7 +319,8 @@ class Session {
         ? (this.saved.publicDraft?.layout ?? this.remote ?? empty())
         : null;
     if (this.mode === "full")
-      return this.verifiedEditor && (!this.saved.fullDraft?.privateDerived || this.privateView())
+      return this.verifiedEditor &&
+        (!this.saved.fullDraft?.privateDerived || this.privateView())
         ? (this.saved.fullDraft?.layout ??
             this.privateView() ??
             this.remote ??
@@ -362,7 +363,9 @@ class Session {
           base:
             this.saved.fullDraft?.base ??
             validated(this.privateView() ?? this.remote ?? empty()),
-          privateDerived: this.saved.fullDraft?.privateDerived === true || !!this.privateView(),
+          privateDerived:
+            this.saved.fullDraft?.privateDerived === true ||
+            !!this.privateView(),
           layout,
         };
       else
@@ -406,22 +409,37 @@ class Session {
     this.persist();
     this.render();
   }
-  projection(layout: Layout, knownPublic: ReadonlySet<string>, published = this.remote ?? empty()) {
-    const source = new Map(flatten((this.layout() ?? empty()).folders).map(f => [f.id, f]));
-    const candidate = new Map(flatten(layout.folders).map(f => [f.id, f]));
+  projection(
+    layout: Layout,
+    knownPublic: ReadonlySet<string>,
+    published = this.remote ?? empty(),
+  ) {
+    const source = new Map(
+      flatten((this.layout() ?? empty()).folders).map((f) => [f.id, f]),
+    );
+    const candidate = new Map(flatten(layout.folders).map((f) => [f.id, f]));
     return publicExport(
       layout,
       knownPublic,
       this.policies().filter((p) => {
-        const a = source.get(p.id), b = candidate.get(p.id);
-        return !!b && (p.visibility !== "public" || (a?.name === b.name && a.description === b.description));
+        const a = source.get(p.id),
+          b = candidate.get(p.id);
+        return (
+          !!b &&
+          (p.visibility !== "public" ||
+            (a?.name === b.name && a.description === b.description))
+        );
       }),
       published,
     );
   }
   switch(mode: Mode) {
     if (!this.key && (mode === "personal" || mode === "customized")) return;
-    if (mode === "full" && this.saved.fullDraft?.privateDerived && !this.privateView()) {
+    if (
+      mode === "full" &&
+      this.saved.fullDraft?.privateDerived &&
+      !this.privateView()
+    ) {
       this.notice = tr("privateUnavailable");
       this.render();
       return;
@@ -1004,12 +1022,20 @@ class Session {
     const run = async (kind: ConfigKind) => {
       if (this.publishingBusy || !live()) return;
       const params = new URL(this.url).searchParams;
-      const filtered = ["q", "query", "language", "type", "visibility"].some(k => {
-        const value = params.get(k);
-        return !!value && value !== "all";
-      });
-      if (!this.verifiedEditor || (this.mode !== "full" && this.mode !== "publicEdit") ||
-          (kind === "private" && this.mode !== "full") || this.waiting || this.partial || filtered) {
+      const filtered = ["q", "query", "language", "type", "visibility"].some(
+        (k) => {
+          const value = params.get(k);
+          return !!value && value !== "all";
+        },
+      );
+      if (
+        !this.verifiedEditor ||
+        (this.mode !== "full" && this.mode !== "publicEdit") ||
+        (kind === "private" && this.mode !== "full") ||
+        this.waiting ||
+        this.partial ||
+        filtered
+      ) {
         feedback.textContent = tr("publishBlocked");
         return;
       }
@@ -1158,10 +1184,16 @@ class Session {
     void Promise.all([
       freshPublicNames(this.target, this.abort.signal),
       readPublicLayout(this.target, this.abort.signal),
-    ]).then(([names, published]) => {
-      if (this.alive() && area.isConnected && area.value === initial)
-        area.value = JSON.stringify(this.projection(snapshot, names, published ?? empty()), null, 2);
-    }).catch(() => {});
+    ])
+      .then(([names, published]) => {
+        if (this.alive() && area.isConnected && area.value === initial)
+          area.value = JSON.stringify(
+            this.projection(snapshot, names, published ?? empty()),
+            null,
+            2,
+          );
+      })
+      .catch(() => {});
     const note = node(
       "p",
       tr("privacyNotice") +
@@ -1195,7 +1227,11 @@ class Session {
           readPublicLayout(this.target, this.abort.signal),
         ]);
         return this.alive() && area.isConnected
-          ? JSON.stringify(this.projection(l, names, published ?? empty()), null, 2)
+          ? JSON.stringify(
+              this.projection(l, names, published ?? empty()),
+              null,
+              2,
+            )
           : null;
       } catch {
         feedback.textContent = tr("publishBlocked");
@@ -1335,7 +1371,10 @@ const observer = new MutationObserver((records) => {
   if (
     records.some(
       (r) =>
-        !(r.target instanceof Element && r.target.closest("[data-repocanopy], [data-repocanopy-publish]")),
+        !(
+          r.target instanceof Element &&
+          r.target.closest("[data-repocanopy], [data-repocanopy-publish]")
+        ),
     )
   ) {
     if (
@@ -1364,7 +1403,11 @@ window.addEventListener("focus", () => {
   if (active && (active.privateOverlay || active.verifiedEditor)) {
     const session = active;
     if (session.identity)
-      void verifyViewer(session.url, session.identity, session.abort.signal).catch(() => {
+      void verifyViewer(
+        session.url,
+        session.identity,
+        session.abort.signal,
+      ).catch(() => {
         if (session.alive()) session.invalidatePrivate();
       });
   }
@@ -1397,8 +1440,11 @@ const lifecycle = window.setInterval(() => {
     clearInterval(lifecycle);
     return;
   }
-  if (active && ((active.privateExpires && Date.now() >= active.privateExpires) ||
-      (active.editorExpires && Date.now() >= active.editorExpires))) {
+  if (
+    active &&
+    ((active.privateExpires && Date.now() >= active.privateExpires) ||
+      (active.editorExpires && Date.now() >= active.editorExpires))
+  ) {
     active.invalidatePrivate();
   }
   if (

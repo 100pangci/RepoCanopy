@@ -97,7 +97,10 @@ export async function freshPublicNames(target: Target, signal?: AbortSignal) {
   }
   throw Error("Public inventory limit");
 }
-export async function readPublicLayout(target: Target, signal?: AbortSignal): Promise<Layout | null> {
+export async function readPublicLayout(
+  target: Target,
+  signal?: AbortSignal,
+): Promise<Layout | null> {
   const response = await apiRead(configurationURL(target), signal, true);
   if (response.status === 404) return null;
   if (!response.ok) throw Error("Public configuration unavailable");
