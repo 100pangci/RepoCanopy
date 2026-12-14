@@ -176,6 +176,7 @@ try {
               : {}),
             "security.enterprise_roots.enabled": live,
             "network.proxy.no_proxies_on": "localhost,127.0.0.1",
+            "intl.accept_languages": "en-US,en",
             "network.trr.mode": 5,
             "network.captive-portal-service.enabled": false,
           },
@@ -208,14 +209,36 @@ try {
         false,
       );
     };
-    await open(personal);
-    await until(
-      () =>
-        exec(
-          "return document.querySelector('.rc-root')?.dataset.grouped==='true' && document.querySelectorAll('.rc-repo-item').length>30 && !document.querySelector('.rc-status')?.textContent.includes('Loading') && !document.querySelector('.rc-status')?.textContent.includes('partial')",
-        ),
-      60000,
-    );
+    const completePersonal = () =>
+      exec(
+        "return document.querySelector('.rc-root')?.dataset.grouped==='true' && document.querySelectorAll('.rc-repo-item').length>30 && !document.querySelector('.rc-status')?.textContent.includes('Loading') && !document.querySelector('.rc-status')?.textContent.includes('incomplete')",
+      );
+    // Live GitHub and its unauthenticated API can be temporarily unavailable.
+    // Retry once from a fresh navigation, retaining evidence of either failure.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await open(personal);
+        await until(completePersonal, 60000);
+        break;
+      } catch (error) {
+        console.error(
+          "Live personal attempt",
+          attempt,
+          await exec(
+            "return {url:location.href, title:document.title, status:document.querySelector('.rc-status')?.textContent, grouped:document.querySelector('.rc-root')?.dataset.grouped, items:document.querySelectorAll('.rc-repo-item').length, nativeItems:document.querySelectorAll('#user-repositories-list li').length, language:navigator.language}",
+          ).catch(() => null),
+        );
+        await writeFile(
+          "test-results/live-firefox/personal-failure-" + attempt + ".png",
+          Buffer.from(
+            await rpc("GET", "/session/" + session + "/screenshot"),
+            "base64",
+          ),
+        ).catch(() => {});
+        if (attempt === 2) throw error;
+        await wait(3000);
+      }
+    }
     await writeFile(
       "test-results/live-firefox/personal.png",
       Buffer.from(

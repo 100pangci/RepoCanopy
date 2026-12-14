@@ -110,7 +110,8 @@ compatible userscript manager. It shares the extension core, uses isolated
 GM storage and credentialless native Fetch for public configuration. No
 `@connect`, remote `@require`, or third-party service is required. Actual
 Violentmonkey MV3 installation, script confirmation and injection into a live
-anonymous GitHub page were verified; real Tampermonkey installation is pending.
+anonymous GitHub page were verified. The 0.1.1 candidate also passed live
+public grouping under Violentmonkey 2.50.0 and Tampermonkey 5.5.1 on Firefox.
 
 ## Editing, private sync and publishing
 
@@ -160,7 +161,9 @@ verified separately.
 The unpacked 0.1.1 candidate was installed temporarily in Firefox ESR against the
 real anonymous GitHub site. The profile's 45 repositories were collected
 across two pages, grouped with the existing public configuration, restored
-to the native list, and visited alongside a real organization page.
+to the native list, and visited alongside a real organization page. Chromium
+live CI and actual Violentmonkey/Tampermonkey installation and public grouping
+also passed.
 
 ![Firefox ESR, real anonymous GitHub public grouping](docs/screenshots/firefox-live-public.webp)
 

@@ -9,8 +9,9 @@
 - Editing-start baseline, explicit concurrent conflicts and reviewed
   three-way rebasing, including policy and order changes.
 - 42 automated checks, actual anonymous Firefox acceptance and bounded
-  performance workload. Real authenticated dual-profile and userscript-manager
-  acceptance remain outstanding; no formal tag/release yet.
+  performance workload. Actual Chromium live CI and both Violentmonkey and
+  Tampermonkey public grouping passed. Real authenticated dual-profile acceptance
+  remains outstanding; no formal tag/release yet.
 
 ## Previous development build (historical)
 
@@ -69,7 +70,7 @@ First formal RepoCanopy release, distributed from GitHub Releases.
 - 页面会话取消、短期权限租约、原生编辑器写入前重新验证身份、路径及远端版本。
 - 从开始编辑时的基线三路合并、逐项并发冲突选择、可见性与排序冲突处理。
 - 42 项自动化测试通过，完成真实 Firefox 匿名 GitHub 验收及受限性能测试。
-  登录后的双配置文件并发与用户脚本管理器实测仍待完成，尚未正式发行。
+  Chromium 真实匿名 CI 与 Violentmonkey、Tampermonkey 公开分类已通过；登录后的双配置文件并发仍待验收，尚未正式发行。
 
 ### 上一开发版本（历史记录）
 

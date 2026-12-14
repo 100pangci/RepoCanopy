@@ -65,7 +65,7 @@ Node 24，npm ci；执行 npm run check、npm test、npm run package、npm run v
 发行包包含自包含的 `RepoCanopy.user.js`，使用脚本管理器隔离存储，
 与扩展共享核心代码。公开配置使用无凭据原生 Fetch，无跨站特权请求权限。
 Violentmonkey MV3 的真实安装、脚本确认安装与匿名 GitHub 页面注入已验证；
-Tampermonkey 实际安装仍待完成。
+0.1.1 候选版还通过了 Firefox 下 Violentmonkey 2.50.0、Tampermonkey 5.5.1 的真实公开分类验收。
 
 ## 编辑、私有同步与发布
 
@@ -99,7 +99,7 @@ Tampermonkey 实际安装仍待完成。
 ### 0.1.1 公开浏览器验收
 
 已在 Firefox ESR 临时安装 0.1.1 候选版并访问真实 GitHub 匿名页面：跨两页
-加载个人主页的 45 个仓库，应用已发布公开分类并恢复原始列表，同时检查真实组织页。
+加载个人主页的 45 个仓库，应用已发布公开分类并恢复原始列表，同时检查真实组织页。Chromium 的真实匿名 CI 与 Violentmonkey、Tampermonkey 的真实安装/公开分类也已通过。
 
 ![Firefox ESR 真实匿名 GitHub 公开分类](docs/screenshots/firefox-live-public.webp)
 

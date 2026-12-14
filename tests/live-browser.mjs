@@ -48,7 +48,8 @@ try {
   await page.waitForFunction(
     () =>
       document.querySelectorAll(".rc-repo-item").length > 30 &&
-      !document.querySelector(".rc-status")?.textContent.includes("Loading"),
+      !document.querySelector(".rc-status")?.textContent.includes("Loading") &&
+      !document.querySelector(".rc-status")?.textContent.includes("incomplete"),
     {},
     { timeout: 60000 },
   );

@@ -5,24 +5,31 @@
 All checks below distinguish actual browsers on live GitHub from synthetic
 fixtures and historical (pre-hardening) results.
 
-| Test                                                                                                              | Result                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| TypeScript, unit and DOM integration                                                                              | 42 passing                                                                                                 |
-| Public JSON copy/download, distinct backup, identity boundaries                                                   | Passing regression tests                                                                                   |
-| Editing-start baseline, concurrent divergent rename/moves, delete-versus-add, sorting and cyclic combined parents | Passing regression tests                                                                                   |
-| Private lease refresh, transient failure, confirmed revocation, stale native editor                               | Passing regression tests                                                                                   |
-| Chromium/Firefox ZIPs and Userscript 0.1.1 candidate                                                              | Built and verified; version/permissions/metadata/three assets checked                                      |
-| Built Userscript                                                                                                  | Passing simulated GM-storage smoke, not an installed manager                                               |
-| Firefox ESR 153.5.1 + GeckoDriver 0.36.0                                                                          | Installed actual temporary add-on; synthetic personal/organization pagination/edit/restore smoke passed    |
-| Firefox ESR on real GitHub (anonymous)                                                                            | Passed public grouping of 45 repos across two pages, native Original List, organization page, browser back |
-| Chromium 156 local launch                                                                                         | Blocked by execution environment socket restriction, after recovering browser binary                       |
-| Chromium live/fixture CI                                                                                          | New live anonymous workflow job plus existing fixture job; see Actions for current run                     |
-| Real authenticated private read/write and two-profile conflicts                                                   | Pending manual signed-in acceptance of this candidate                                                      |
-| Tampermonkey/Violentmonkey real installations                                                                     | Pending acceptance of this candidate                                                                       |
+| Test                                                                                                              | Result                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript, unit and DOM integration                                                                              | 42 passing                                                                                                                              |
+| Public JSON copy/download, distinct backup, identity boundaries                                                   | Passing regression tests                                                                                                                |
+| Editing-start baseline, concurrent divergent rename/moves, delete-versus-add, sorting and cyclic combined parents | Passing regression tests                                                                                                                |
+| Private lease refresh, transient failure, confirmed revocation, stale native editor                               | Passing regression tests                                                                                                                |
+| Chromium/Firefox ZIPs and Userscript 0.1.1 candidate                                                              | Built and verified; version/permissions/metadata/three assets checked                                                                   |
+| Built Userscript                                                                                                  | Passing simulated GM-storage smoke, not an installed manager                                                                            |
+| Firefox ESR 153.5.1 + GeckoDriver 0.36.0                                                                          | Installed actual temporary add-on; synthetic personal/organization pagination/edit/restore smoke passed                                 |
+| Firefox ESR on real GitHub (anonymous)                                                                            | Passed public grouping of 45 repos across two pages, native Original List, organization page, browser back                              |
+| Chromium 156 local launch                                                                                         | Blocked by execution environment socket restriction, after recovering browser binary                                                    |
+| Chromium live/fixture CI                                                                                          | Both fixture and live anonymous Chromium passed in Actions run 49232361995                                                              |
+| Real authenticated private read/write and two-profile conflicts                                                   | Pending manual signed-in acceptance of this candidate                                                                                   |
+| Tampermonkey/Violentmonkey real installations                                                                     | Both Violentmonkey 2.50.0 and Tampermonkey 5.5.1 installed through their native confirmation and passed live multi-page public grouping |
 
 Screenshots: [public personal page](screenshots/firefox-live-public.webp) and
 [organization page](screenshots/firefox-live-organization.webp). These screenshots
 are from live anonymous Firefox, not synthetic DOM; no private data is present.
+The [Violentmonkey result](screenshots/violentmonkey-live-public.webp) and
+[Tampermonkey result](screenshots/tampermonkey-live-public.webp) are also
+from actual installed managers on live GitHub in disposable Firefox profiles.
+[First candidate CI run](https://github.com/100pangci/RepoCanopy/actions/runs/49232361995):
+Build, Chromium fixture and Chromium live passed; Firefox fixture passed,
+but Firefox 161 live timed out. The live test now records failure state and
+a screenshot and retries once without relaxing its assertions.
 
 A deterministic Node workload merging and projecting 500 folders and 7,500
 references (113,695 bytes, 12 iterations) measured median 81.40 ms and maximum
@@ -40,6 +47,10 @@ Optional FIREFOX_PATH / GECKODRIVER_PATH / CHROMIUM_PATH select installed
 binaries. In a TLS-intercepted test environment, FIREFOX_CA_CERT can import
 the environment's explicitly trusted CA into a disposable profile for live
 Firefox; certificate verification stays enabled.
+To test a real userscript manager, obtain its official Firefox XPI, then run
+`MANAGER_NAME=violentmonkey MANAGER_XPI=/path/to/manager.xpi node tests/manager-live.mjs`
+(or use `tampermonkey`). The script uses a disposable anonymous profile and
+the normal manager confirmation page.
 
 ### Release gate
 
