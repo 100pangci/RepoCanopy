@@ -9,7 +9,10 @@
   card copying and live-row restoration. github.ts used to duplicate these
   helpers; it was removed so one implementation serves runtime and tests.
 - content.ts: page-scoped session, layout modes, editing, undo/redo, selection,
-  conflict review, publishing and route handling.
+  conflict review, permission leases, publishing and route handling.
+- backup.ts: distinct viewer/target-bound sensitive local backup envelope.
+- remote-layout.ts: fixed remote destinations, anonymous inventory, shared public
+  projection, same-origin access and editor identity checks.
 - private-layout.ts: private envelope validation, projection and three-way merge
   of public, local and private folder/membership state.
 - publishing.ts: task preparation, expiry, target revalidation, native editor
@@ -32,10 +35,20 @@ native list, so Original List remains complete and reversible; returning to a
 grouped layout moves the same nodes into the tree again. Fetched later pages are
 sanitized clones and never replace live nodes.
 
-Publishing builds public and full projections in one preparation step. A task is
-bound to identity, target, kind and preparation time, expires after 30 minutes and
-is revalidated against the editor page before autofill. The handoff fills recognized
-contenteditable or textarea editors but deliberately leaves submission to the user.
+Publishing records an immutable editing baseline before user changes, and
+reconciles it with the current public layout and private envelope before preview.
+Independent edits merge; conflict choices bind to the exact inputs. The reviewed
+result becomes a rebased local draft. Public preview/export/publish all use the
+same fresh anonymous inventory projection. A task is bound to identity, target,
+kind, branch, remote revision, related private revision digest or actual public
+base, and creation time; it expires after 30 minutes. The native handoff waits
+for a unique editor, then revalidates the task, actual server viewer, target,
+filename and remote state immediately before writing. Submission stays native.
+
+Private data is scoped to the page and viewer. A proactive lease refresh keeps
+unchanged views stable. Transient errors suspend expired private data without
+discarding the user's saved draft. Definitive loss or navigation removes
+sensitive UI and aborts in-flight page work.
 
 Page load is bounded to 100 pages and 10,000 distinct repositories, sequentially
 following actual next links with a 350 ms delay; timeout is 15 seconds per page

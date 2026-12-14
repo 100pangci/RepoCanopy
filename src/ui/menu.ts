@@ -30,6 +30,14 @@ export function menuSummary(options: {
   return summary;
 }
 
+const openMenus = new Map<HTMLDetailsElement, () => void>();
+export function closeAllMenus() {
+  for (const [menu, stop] of openMenus) {
+    menu.open = false;
+    stop();
+  }
+}
+
 export function createMenu(
   summary: HTMLElement,
   entries: readonly MenuEntry[],
@@ -59,7 +67,7 @@ export function createMenu(
       item.append(node("span", "", entry.label));
       if (entry.danger) item.classList.add("rc-menu-item-danger");
       item.addEventListener("click", () => {
-        if (item.disabled) return;
+        if (item.disabled || !details.isConnected) return;
         details.open = false;
         entry.action();
       });
@@ -86,12 +94,14 @@ export function createMenu(
     untrack = () => {
       document.removeEventListener("pointerdown", onPointer, true);
       document.removeEventListener("keydown", onKey, true);
+      openMenus.delete(details);
       untrack = null;
     };
+    openMenus.set(details, untrack);
   };
   details.addEventListener("toggle", () => {
     summary.setAttribute("aria-expanded", String(details.open));
-    if (details.open) {
+    if (details.open && details.isConnected) {
       for (const other of document.querySelectorAll<HTMLDetailsElement>(
         "details.rc-menu[open]",
       ))

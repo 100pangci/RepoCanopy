@@ -538,5 +538,41 @@
   },
   "editorChecking": {
     "message": "正在校验目标并准备编辑器…"
+  },
+  "publicExportDownload": {
+    "message": "下载公开 JSON"
+  },
+  "privateBackupDownload": {
+    "message": "下载敏感本地备份"
+  },
+  "privateBackupRestore": {
+    "message": "从 JSON 编辑器恢复备份"
+  },
+  "sensitiveBackupNotice": {
+    "message": "完整 JSON 编辑器及本地备份可能包含私有仓库名称及文件夹信息。请仅在本地保存备份，切勿提交到公开仓库。公开复制及下载会独立验证可见性。"
+  },
+  "draftConflict": {
+    "message": "远程与本地草稿冲突"
+  },
+  "useRemote": {
+    "message": "使用远程版本"
+  },
+  "useLocal": {
+    "message": "使用本地版本"
+  },
+  "createConfigRepo": {
+    "message": "在 GitHub 上创建配置仓库"
+  },
+  "verificationPending": {
+    "message": "正在重新验证，草稿已保留在本地。"
+  },
+  "conflictOrder": {
+    "message": "排序冲突"
+  },
+  "setupRepositoryNotice": {
+    "message": "请在 GitHub 上确认正确的所有者与可见性，并初始化默认分支（例如创建 README）。完成后返回此页发布 JSON。"
+  },
+  "publicExportPreview": {
+    "message": "预览公开 JSON"
   }
 }

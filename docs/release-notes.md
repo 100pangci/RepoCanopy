@@ -1,6 +1,18 @@
 # Release notes
 
-## Next development build (unreleased)
+## 0.1.1 candidate (unreleased)
+
+- Common fail-closed public projection for preview, clipboard, download and
+  publishing; distinct sensitive backup and scoped visibility restore.
+- Page-scoped cancellation, short revalidation leases and native editor
+  identity/path/remote revision verification.
+- Editing-start baseline, explicit concurrent conflicts and reviewed
+  three-way rebasing, including policy and order changes.
+- 42 automated checks, actual anonymous Firefox acceptance and bounded
+  performance workload. Real authenticated dual-profile and userscript-manager
+  acceptance remain outstanding; no formal tag/release yet.
+
+## Previous development build (historical)
 
 - Native GitHub visual refactor built on observed production DOM, Primer
   variables and vendored Octicons; no runtime framework, CDN or emoji icons.
@@ -51,7 +63,15 @@ First formal RepoCanopy release, distributed from GitHub Releases.
 
 ## 中文说明
 
-### 下一个开发版本（未发布）
+### 0.1.1 候选版（未发行）
+
+- 公开预览、复制、下载及发布统一使用独立验证的安全投影；敏感本地备份与协议分离。
+- 页面会话取消、短期权限租约、原生编辑器写入前重新验证身份、路径及远端版本。
+- 从开始编辑时的基线三路合并、逐项并发冲突选择、可见性与排序冲突处理。
+- 42 项自动化测试通过，完成真实 Firefox 匿名 GitHub 验收及受限性能测试。
+  登录后的双配置文件并发与用户脚本管理器实测仍待完成，尚未正式发行。
+
+### 上一开发版本（历史记录）
 
 - 基于真实 GitHub DOM、Primer 变量和内置 Octicons 的原生视觉重构，无运行时
   框架、CDN 或 emoji 图标。

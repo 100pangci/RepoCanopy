@@ -156,7 +156,8 @@ export function readPage(
     if (container) {
       const list =
         container.querySelector<HTMLElement>(":scope > ul") ??
-        container.querySelector<HTMLElement>("ul");
+        container.querySelector<HTMLElement>("ul") ??
+        container;
       if (list) {
         const next = nextLink(doc);
         return {
@@ -295,66 +296,138 @@ export function firstURL(base: string, target: Target): string | null {
 }
 
 export function sanitizeClone(row: HTMLElement): HTMLElement {
-  const clone = document.importNode(row, true) as HTMLElement;
-  const blocked = new Set([
-    "SCRIPT",
-    "IFRAME",
-    "OBJECT",
-    "EMBED",
-    "LINK",
-    "META",
-    "BASE",
-    "STYLE",
-    "FORM",
-    "INPUT",
-    "BUTTON",
-    "TEXTAREA",
-    "SELECT",
+  // Reconstruct rather than importing a foreign subtree. Unknown/custom
+  // elements, SVG animations, namespaced URL attributes and event handlers
+  // never enter the live document, even at the traversal limit.
+  const htmlTags = new Set([
+    "li",
+    "div",
+    "span",
+    "a",
+    "p",
+    "h2",
+    "h3",
+    "h4",
+    "strong",
+    "b",
+    "em",
+    "i",
+    "small",
+    "time",
+    "relative-time",
+    "ul",
+    "ol",
+    "br",
+    "code",
   ]);
+  const svgTags = new Set([
+    "svg",
+    "path",
+    "g",
+    "circle",
+    "rect",
+    "line",
+    "polyline",
+    "polygon",
+    "ellipse",
+  ]);
+  const svgAttrs = new Set([
+    "viewBox",
+    "width",
+    "height",
+    "d",
+    "fill",
+    "stroke",
+    "stroke-width",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "fill-rule",
+    "clip-rule",
+    "cx",
+    "cy",
+    "r",
+    "x",
+    "y",
+    "x1",
+    "x2",
+    "y1",
+    "y2",
+    "rx",
+    "ry",
+    "points",
+    "transform",
+  ]);
+  const drop = new Set([
+    "script",
+    "style",
+    "iframe",
+    "object",
+    "embed",
+    "template",
+    "form",
+    "input",
+    "button",
+    "textarea",
+    "select",
+    "link",
+    "meta",
+    "base",
+  ]);
+  const svgNS = "http://www.w3.org/2000/svg";
   let count = 0;
-  const walk = (element: Element) => {
-    if (++count > 20000) return;
-    for (const attribute of [...element.attributes]) {
-      const name = attribute.name.toLowerCase();
-      const value = attribute.value;
+  const walk = (source: Node, depth: number): Node | null => {
+    if (++count > 20000 || depth > 64) return null;
+    if (source.nodeType === Node.TEXT_NODE)
+      return document.createTextNode(source.textContent ?? "");
+    if (source.nodeType !== Node.ELEMENT_NODE) return null;
+    const element = source as Element;
+    const tag = element.localName;
+    if (drop.has(tag)) return null;
+    const svg = element.namespaceURI === svgNS;
+    const out = svg
+      ? svgTags.has(tag)
+        ? document.createElementNS(svgNS, tag)
+        : null
+      : htmlTags.has(tag)
+        ? document.createElement(tag === "relative-time" ? "time" : tag)
+        : document.createElement("span");
+    if (!out) return null;
+    for (const { name, value } of [...element.attributes]) {
       if (
-        name === "id" ||
-        name.startsWith("on") ||
         [
-          "name",
-          "form",
-          "formaction",
-          "srcdoc",
-          "contenteditable",
-          "autofocus",
-          "src",
-          "srcset",
-          "poster",
-          "background",
-        ].includes(name) ||
-        (name === "style" && /url\s*\(/i.test(value))
+          "class",
+          "title",
+          "aria-label",
+          "aria-hidden",
+          "datetime",
+          "itemprop",
+          "lang",
+          "dir",
+        ].includes(name)
       )
-        element.removeAttribute(attribute.name);
-      else if (name === "href") {
+        out.setAttribute(name, value);
+      else if (svg && svgAttrs.has(name) && !/url\s*\(/i.test(value))
+        out.setAttribute(name, value);
+      else if (!svg && tag === "a" && name === "href") {
         try {
-          const url = new URL(value, origin);
-          if (url.origin !== origin || url.username || url.password)
-            element.removeAttribute(attribute.name);
-          else element.setAttribute(attribute.name, url.href);
-        } catch {
-          element.removeAttribute(attribute.name);
-        }
-      }
+          const u = new URL(value, origin);
+          if (u.origin === origin && !u.username && !u.password)
+            out.setAttribute("href", u.href);
+        } catch {}
+      } else if (
+        name === "style" &&
+        /^\s*background-color:\s*#[0-9a-f]{3,8};?\s*$/i.test(value)
+      )
+        out.setAttribute("style", value);
     }
-    for (const child of [...element.children]) {
-      if (blocked.has(child.tagName.toUpperCase())) child.remove();
-      else walk(child);
+    for (const child of element.childNodes) {
+      const safe = walk(child, depth + 1);
+      if (safe) out.appendChild(safe);
+      if (count > 20000) break;
     }
+    return out;
   };
-  walk(clone);
-  clone.removeAttribute("draggable");
-  clone.removeAttribute("tabindex");
-  return clone;
+  return walk(row, 0) as HTMLElement;
 }
 
 export async function collectPages(
@@ -364,6 +437,7 @@ export async function collectPages(
   base = location.href,
 ): Promise<void> {
   const target = first.target;
+  const identity = viewer(document);
   let rows = new Map(first.rows.map((row) => [row.name.toLowerCase(), row]));
   const visited = new Set<string>();
   const initial = firstURL(base, target);
@@ -375,17 +449,17 @@ export async function collectPages(
     const response = await fetch(url, {
       credentials: "same-origin",
       redirect: "error",
+      cache: "no-store",
       signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     });
-    if (!response.ok) throw Error("Page unavailable");
+    if (!response.ok || (response.url && response.url !== url))
+      throw Error("Page unavailable");
     const html = await boundedText(response, 8 * 1024 * 1024);
     if (signal.aborted) throw Error("Cancelled");
-    const page = readPage(
-      new DOMParser().parseFromString(html, "text/html"),
-      target,
-      url,
-      false,
-    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    if (!identity || viewer(doc) !== identity || viewer(document) !== identity)
+      throw Error("Page identity changed");
+    const page = readPage(doc, target, url, false);
     if (!page || !page.rows.length) throw Error("Unrecognized page");
     return page;
   };
@@ -421,7 +495,7 @@ export async function collectPages(
       return;
     }
   }
-  if (!signal.aborted) progress(visible(), pages, !!next && !visited.has(next));
+  if (!signal.aborted) progress(visible(), pages, !!next);
 }
 
 type SavedRow = {
@@ -529,9 +603,9 @@ export class PageAdapter {
     node.removeAttribute("draggable");
   }
 
-  dispose() {
+  dispose(restore = true) {
     this.unbindFilter();
-    this.restoreRows();
+    if (restore) this.restoreRows();
     this.showNative();
     this.view.remove();
   }

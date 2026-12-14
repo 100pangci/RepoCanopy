@@ -33,22 +33,13 @@ export function reactRepoRecord(state: string): ReactRepoRecord {
     const branch = /\bdefaultBranch:"([^"]{1,200})"/.exec(text)?.[1] ?? null;
     const isPrivate = /\bisPrivate:(!0|!1|true|false|0|1)/.exec(text)?.[1];
     const direct = /\bprivate:(!0|!1|true|false|0|1)/.exec(text)?.[1];
-    const privateFlag =
-      isPrivate === "!0" ||
-      isPrivate === "true" ||
-      isPrivate === "1" ||
-      direct === "!0" ||
-      direct === "true" ||
-      direct === "1"
-        ? true
-        : isPrivate === "!1" ||
-            isPrivate === "false" ||
-            isPrivate === "0" ||
-            direct === "!1" ||
-            direct === "false" ||
-            direct === "0"
-          ? false
-          : null;
+    const truth = (flag: string | undefined) =>
+      flag === undefined ? null : ["!0", "true", "1"].includes(flag);
+    const a = truth(isPrivate),
+      b = truth(direct);
+    if (a !== null && b !== null && a !== b)
+      throw Error("Conflicting repository visibility");
+    const privateFlag = a ?? b;
     if (branch || id || privateFlag !== null)
       return { id, branch, private: privateFlag };
   }

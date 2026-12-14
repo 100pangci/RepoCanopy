@@ -38,6 +38,7 @@ const setup = (url, html, send) => {
           set: async (o) => {
             for (const [k, v] of Object.entries(o)) db.set(k, v);
           },
+          remove: async (k) => db.delete(k),
         },
       },
       i18n: {
@@ -141,6 +142,7 @@ test("real DOM grouped view, safe literal labels, editing, export, original and 
     assert.equal(d.querySelector(".rc-root").dataset.grouped, "true");
     assert.ok(!d.querySelector(".rc-tree").textContent.includes("My folder"));
   } finally {
+    w.dispatchEvent(new w.Event("pagehide"));
     dom.window.close();
   }
 });
@@ -170,6 +172,7 @@ test("stale remote completion cannot mutate a newly visited account", async () =
     assert.ok(d.querySelector(".rc-tree").textContent.includes("Bob"));
     assert.ok(!d.querySelector(".rc-tree").textContent.includes("Alice late"));
   } finally {
+    w.dispatchEvent(new w.Event("pagehide"));
     dom.window.close();
   }
 });
@@ -187,10 +190,12 @@ test("pagination from page two includes page one and preserves original access",
   w.fetch = async (url, options) => {
     calls.push({ url, options });
     return new Response(
-      fixture("alice").replace(
-        "</ul>",
-        '</ul><a rel="next" href="?tab=repositories&page=2">Next</a>',
-      ),
+      url.endsWith("page=2")
+        ? html
+        : fixture("alice").replace(
+            "</ul>",
+            '</ul><a rel="next" href="?tab=repositories&page=2">Next</a>',
+          ),
       { headers: { "content-type": "text/html" } },
     );
   };
@@ -219,6 +224,7 @@ test("pagination from page two includes page one and preserves original access",
     await delay(700);
     assert.equal(calls.length, 2, "mode switches must not re-fetch pages");
   } finally {
+    w.dispatchEvent(new w.Event("pagehide"));
     dom.window.close();
   }
 });
@@ -267,6 +273,449 @@ test("expand all and collapse all update details in place", async () => {
       ),
     );
   } finally {
+    w.dispatchEvent(new w.Event("pagehide"));
+    dom.window.close();
+  }
+});
+
+test("advanced public copy and download share fresh projection; navigation cancels a late copy", async () => {
+  const layout = {
+    version: 1,
+    folders: [
+      {
+        id: "mixed",
+        name: "Projects",
+        repositories: ["Alpha", "Private"],
+        children: [],
+      },
+      {
+        id: "secret",
+        name: "Secret research",
+        repositories: ["Private"],
+        children: [],
+      },
+    ],
+  };
+  const { dom, w, db } = setup(
+    "https://github.com/alice?tab=repositories",
+    fixture("alice"),
+    async () => ({ value: layout }),
+  );
+  const copies = [],
+    downloads = [];
+  let delayed;
+  const inventory = [
+    {
+      name: "Alpha",
+      private: false,
+      visibility: "public",
+      owner: { login: "alice" },
+    },
+  ];
+  w.fetch = async (url, opts) => {
+    assert.equal(opts.credentials, "omit");
+    if (url.includes("/users/alice/repos")) {
+      if (delayed)
+        return new Promise((resolve) => {
+          delayed.resolve = resolve;
+        });
+      return new Response(JSON.stringify(inventory));
+    }
+    return new Response(JSON.stringify(layout));
+  };
+  Object.defineProperty(w.navigator, "clipboard", {
+    value: { writeText: async (text) => copies.push(text) },
+  });
+  let downloaded;
+  w.URL.createObjectURL = (blob) => {
+    downloaded = blob;
+    return "blob:test";
+  };
+  w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = function () {
+    downloads.push(this.download);
+  };
+  try {
+    await delay(350);
+    const d = w.document;
+    const click = (key) => {
+      const el = [...d.querySelectorAll("button")].find(
+        (b) => b.textContent === messages[key].message,
+      );
+      assert.ok(el, key);
+      el.click();
+    };
+    click("editFolders");
+    await delay(20);
+    const folder = [...d.querySelectorAll(".rc-folder")].find(
+      (f) => f.querySelector(".rc-folder-name")?.textContent === "Projects",
+    );
+    folder.querySelector('[data-rc-action="visibility-public"]').click();
+    await delay(20);
+    d.querySelector(".rc-dialog .btn-primary").click();
+    await delay(20);
+    click("advancedSettings");
+    await delay(20);
+    assert.ok(d.querySelector(".rc-json").value.includes("Private"));
+    click("publicExportCopy");
+    await delay(60);
+    assert.equal(copies.length, 1);
+    assert.deepEqual(
+      JSON.parse(copies[0]).folders.map((f) => f.repositories),
+      [["Alpha"]],
+    );
+    assert.doesNotMatch(copies[0], /Private|Secret research/);
+    click("publicExportDownload");
+    await delay(60);
+    assert.deepEqual(downloads, ["repository-folders.json"]);
+    assert.ok(downloaded);
+    delayed = {};
+    click("publicExportCopy");
+    await delay(20);
+    d.querySelector('meta[name="user-login"]').setAttribute(
+      "content",
+      "different",
+    );
+    await delay(30);
+    assert.equal(d.querySelector(".rc-dialog"), null);
+    delayed.resolve(new Response(JSON.stringify(inventory)));
+    await delay(150);
+    assert.equal(copies.length, 1);
+    assert.ok(db.has("layout:v1:viewer:user:alice"));
+  } finally {
+    w.dispatchEvent(new w.Event("pagehide"));
+    dom.window.close();
+  }
+});
+
+test("native editor delayed mount after route change cannot receive prepared content", async () => {
+  const body = JSON.stringify({
+    version: 1,
+    folders: [{ id: "f", name: "Prepared", repositories: [], children: [] }],
+  });
+  const url =
+    "https://github.com/alice/alice/edit/main/.github/repository-folders.json";
+  const { dom, w, db } = setup(
+    url,
+    '<meta name="user-login" content="alice"><main></main>',
+    async () => ({ value: null }),
+  );
+  db.set("publish:v1:public:alice:user:alice", {
+    version: 1,
+    identity: "alice",
+    target: { owner: "alice", organization: false },
+    kind: "public",
+    branch: "main",
+    base: JSON.stringify({ version: 1, folders: [] }),
+    body,
+    created: Date.now(),
+  });
+  try {
+    await delay(350);
+    assert.ok(w.document.querySelector("[data-repocanopy-publish]"));
+    w.history.pushState({}, "", "/alice/other/edit/main/README.md");
+    const editor = w.document.createElement("textarea");
+    editor.id = "code-editor";
+    editor.value = "Unrelated content";
+    w.document.querySelector("main").append(editor);
+    await delay(650);
+    assert.equal(editor.value, "Unrelated content");
+    assert.equal(w.document.querySelector("[data-repocanopy-publish]"), null);
+  } finally {
+    w.dispatchEvent(new w.Event("pagehide"));
+    dom.window.close();
+  }
+});
+
+test("native editor fill verifies current target and does not submit", async () => {
+  const base = JSON.stringify({ version: 1, folders: [] });
+  const body = JSON.stringify({
+    version: 1,
+    folders: [
+      { id: "f", name: "Prepared", repositories: ["Alpha"], children: [] },
+    ],
+  });
+  const url =
+    "https://github.com/alice/alice/edit/main/.github/repository-folders.json";
+  const { dom, w, db } = setup(
+    url,
+    '<meta name="user-login" content="alice"><main><textarea id="code-editor"></textarea><button id="commit">Commit</button></main>',
+    async () => ({ value: null }),
+  );
+  let clicked = false;
+  w.document.querySelector("#commit").addEventListener("click", () => {
+    clicked = true;
+  });
+  db.set("publish:v1:public:alice:user:alice", {
+    version: 1,
+    identity: "alice",
+    target: { owner: "alice", organization: false },
+    kind: "public",
+    branch: "main",
+    base,
+    body,
+    created: Date.now(),
+  });
+  w.fetch = async (url) => {
+    const response = new Response(
+      url.startsWith("https://github.com/")
+        ? '<meta name="user-login" content="alice"><meta name="octolytics-dimension-repository_nwo" content="alice/alice"><main><textarea name="value"></textarea></main>'
+        : url.includes("/contents/")
+          ? base
+          : url.includes("/users/")
+            ? JSON.stringify([
+                {
+                  name: "Alpha",
+                  private: false,
+                  visibility: "public",
+                  owner: { login: "alice" },
+                },
+              ])
+            : JSON.stringify({
+                full_name: "alice/alice",
+                private: false,
+                visibility: "public",
+                default_branch: "main",
+              }),
+    );
+    Object.defineProperty(response, "url", { value: url });
+    return response;
+  };
+  try {
+    await delay(500);
+    assert.deepEqual(
+      JSON.parse(w.document.querySelector("#code-editor").value),
+      JSON.parse(body),
+    );
+    assert.equal(clicked, false);
+  } finally {
+    w.dispatchEvent(new w.Event("pagehide"));
+    dom.window.close();
+  }
+});
+
+test("private lease refresh preserves the tree and draft; revocation closes sensitive dialog", async () => {
+  const publicLayout = {
+    version: 1,
+    folders: [
+      { id: "apps", name: "Apps", repositories: ["Alpha"], children: [] },
+    ],
+  };
+  const full = {
+    version: 1,
+    folders: [
+      ...publicLayout.folders,
+      {
+        id: "sensitive",
+        name: "Sensitive workspace",
+        repositories: ["Private"],
+        children: [],
+      },
+    ],
+  };
+  const envelope = {
+    version: 1,
+    base: publicLayout,
+    layout: full,
+    visibility: [{ id: "sensitive", visibility: "private" }],
+  };
+  const html = fixture("alice").replace('content="viewer"', 'content="alice"');
+  const { dom, w, db } = setup(
+    "https://github.com/alice?tab=repositories",
+    html,
+    async () => ({ value: publicLayout }),
+  );
+  let denied = false,
+    transient = false,
+    probes = 0,
+    offset = 0;
+  const now = Date.now;
+  w.Date.now = () => now() + offset;
+  Object.defineProperty(w.document, "visibilityState", {
+    value: "visible",
+    configurable: true,
+  });
+  const response = (url, body, status = 200) => {
+    const res = new Response(body, { status });
+    Object.defineProperty(res, "url", { value: url });
+    return res;
+  };
+  const page = (payload) =>
+    `<meta name="user-login" content="alice"><meta name="octolytics-dimension-repository_nwo" content="alice/repocanopy-private"><meta name="octolytics-dimension-repository_public" content="false"><div id="repository-container-header"><span class="Label">Private</span></div><react-app app-name="react-code-view"><script data-target="react-app.embeddedData" type="application/json">${JSON.stringify({ payload })}</script></react-app>`;
+  w.fetch = async (url) => {
+    if (url.includes("api.github.com"))
+      return response(url, JSON.stringify(publicLayout));
+    if (url.includes("?tab=repositories")) return response(url, html);
+    if (url.endsWith("/repocanopy-private")) {
+      probes++;
+      if (denied) return response(url, "", 403);
+      if (transient) throw Error("temporary network unavailable");
+      return response(
+        url,
+        page({
+          repo: { defaultBranch: "main" },
+          tree: { items: [{ name: "repository-folders.json" }], totalCount: 1 },
+        }),
+      );
+    }
+    return response(
+      url,
+      page({
+        repo: { defaultBranch: "main" },
+        refInfo: { name: "main" },
+        path: "repository-folders.json",
+        blob: { rawLines: [JSON.stringify(envelope)] },
+      }),
+    );
+  };
+  const click = (key) => {
+    const button = [...w.document.querySelectorAll("button")].find(
+      (b) => b.textContent === messages[key].message,
+    );
+    assert.ok(button, key);
+    button.click();
+  };
+  try {
+    await delay(450);
+    assert.ok(
+      w.document
+        .querySelector(".rc-tree")
+        .textContent.includes("Sensitive workspace"),
+    );
+    click("editFolders");
+    await delay(200);
+    click("newFolder");
+    await delay(30);
+    w.document.querySelector(".rc-dialog input").value = "Local draft";
+    click("createFolder");
+    await delay(30);
+    const tree = w.document.querySelector(".rc-tree");
+    assert.ok(tree.textContent.includes("Local draft"));
+    transient = true;
+    w.dispatchEvent(new w.Event("focus"));
+    await delay(100);
+    assert.equal(w.document.querySelector(".rc-tree"), tree);
+    transient = false;
+    offset = 46000;
+    await delay(1700);
+    assert.ok(probes >= 3);
+    assert.equal(w.document.querySelector(".rc-tree"), tree);
+    assert.equal(w.document.querySelector(".rc-root").dataset.editing, "true");
+    click("advancedSettings");
+    await delay(20);
+    assert.ok(
+      w.document
+        .querySelector(".rc-json")
+        .value.includes("Sensitive workspace"),
+    );
+    denied = true;
+    w.dispatchEvent(new w.Event("focus"));
+    await delay(200);
+    assert.equal(w.document.querySelector(".rc-dialog"), null);
+    assert.ok(
+      !w.document
+        .querySelector(".rc-root")
+        .textContent.includes("Sensitive workspace"),
+    );
+    assert.ok(
+      db
+        .get("layout:v1:alice:user:alice")
+        .fullDraft.layout.folders.some((f) => f.name === "Local draft"),
+    );
+  } finally {
+    w.dispatchEvent(new w.Event("pagehide"));
+    dom.window.close();
+  }
+});
+
+test("remote changes after starting an edit are not silently replaced at publish preview", async () => {
+  const base = {
+    version: 1,
+    folders: [
+      { id: "apps", name: "Apps", repositories: ["Alpha"], children: [] },
+    ],
+  };
+  let remote = base;
+  const html = fixture("alice").replace('content="viewer"', 'content="alice"');
+  const { dom, w, db } = setup(
+    "https://github.com/alice?tab=repositories",
+    html,
+    async () => ({ value: base }),
+  );
+  const resp = (url, body, status = 200) => {
+    const res = new Response(body, { status });
+    Object.defineProperty(res, "url", { value: url });
+    return res;
+  };
+  w.fetch = async (url) => {
+    if (url.includes("/users/alice/repos"))
+      return resp(
+        url,
+        JSON.stringify([
+          {
+            name: "Alpha",
+            private: false,
+            visibility: "public",
+            owner: { login: "alice" },
+          },
+        ]),
+      );
+    if (url.includes("api.github.com"))
+      return resp(url, JSON.stringify(remote));
+    if (url.includes("repocanopy-private")) return resp(url, "", 404);
+    return resp(url, html);
+  };
+  const button = (key, within = w.document) =>
+    [...within.querySelectorAll("button")].find(
+      (b) => b.textContent === messages[key].message,
+    );
+  try {
+    await delay(350);
+    button("editFolders").click();
+    await delay(200);
+    w.document.querySelector('[data-rc-action="rename-folder"]').click();
+    await delay(30);
+    w.document.querySelector(".rc-dialog input").value = "Local change";
+    w.document.querySelector(".rc-dialog .btn-primary").click();
+    await delay(40);
+    assert.ok(
+      w.document.querySelector(".rc-tree").textContent.includes("Local change"),
+    );
+    remote = {
+      ...base,
+      folders: [{ ...base.folders[0], name: "Other device change" }],
+    };
+    button("publishLayout").click();
+    await delay(200);
+    const conflict = w.document.querySelector(".rc-conflicts");
+    assert.ok(conflict);
+    assert.match(conflict.textContent, /Local change/);
+    assert.match(conflict.textContent, /Other device change/);
+    assert.equal(
+      w.document.querySelector(".rc-publish-footer .btn-primary").disabled,
+      true,
+    );
+    const choose = conflict.querySelector('input[value="private"]');
+    choose.checked = true;
+    choose.dispatchEvent(new w.Event("change"));
+    assert.match(conflict.querySelector("pre").textContent, /Local change/);
+    const conflictDialog = conflict.closest("dialog");
+    button("close", conflictDialog).click();
+    button("close", w.document.querySelector("dialog")).click();
+    button("publishLayout").click();
+    await delay(150);
+    assert.ok(!w.document.querySelector(".rc-conflicts"));
+    assert.equal(
+      db.get("layout:v1:alice:user:alice").fullDraft.base.folders[0].name,
+      "Other device change",
+    );
+    assert.equal(
+      db.get("layout:v1:alice:user:alice").fullDraft.layout.folders[0].name,
+      "Local change",
+    );
+    assert.ok(![...db.keys()].some((k) => k.startsWith("publish:")));
+  } finally {
+    w.dispatchEvent(new w.Event("pagehide"));
     dom.window.close();
   }
 });

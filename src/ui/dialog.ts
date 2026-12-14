@@ -10,6 +10,12 @@ export type Modal = {
   close: () => void;
 };
 
+const mounted = new Map<HTMLDialogElement, () => void>();
+let sequence = 0;
+export function closeAllModals() {
+  for (const close of [...mounted.values()]) close();
+}
+
 export function openModal(options: {
   title: string;
   body: HTMLElement;
@@ -20,7 +26,7 @@ export function openModal(options: {
   const dialog = node("dialog", "rc-dialog " + (options.className ?? ""));
   const box = node("div", "rc-dialog-box");
   const header = node("div", "rc-dialog-header", options.title);
-  header.id = "rc-dialog-title";
+  header.id = "rc-dialog-title-" + ++sequence;
   dialog.setAttribute("aria-labelledby", header.id);
   const body = node("div", "rc-dialog-body");
   body.append(options.body);
@@ -30,11 +36,13 @@ export function openModal(options: {
   dialog.append(box);
   const close = () => {
     if (dialog.open) dialog.close();
+    finish();
   };
   let closed = false;
   const finish = () => {
     if (closed) return;
     closed = true;
+    mounted.delete(dialog);
     options.onClose?.();
     dialog.remove();
   };
@@ -53,6 +61,7 @@ export function openModal(options: {
       close();
     }
   });
+  mounted.set(dialog, close);
   document.body.append(dialog);
   dialog.showModal();
   return { dialog, box, body, footer, close };

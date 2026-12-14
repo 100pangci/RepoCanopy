@@ -21,7 +21,9 @@ export type MergeConflictKind =
   | "folder-description"
   | "folder-parent"
   | "folder-deleted"
-  | "membership";
+  | "membership"
+  | "order"
+  | "visibility";
 
 export type MergeConflict = {
   key: string;
@@ -112,6 +114,10 @@ function structurallyChanged(
     current.folder.name !== base.folder.name ||
     (current.folder.description ?? "") !== (base.folder.description ?? "") ||
     current.parent !== base.parent ||
+    JSON.stringify(current.folder.repositories) !==
+      JSON.stringify(base.folder.repositories) ||
+    JSON.stringify(current.folder.children.map((f) => f.id)) !==
+      JSON.stringify(base.folder.children.map((f) => f.id)) ||
     !sameSet(
       new Set(current.folder.repositories.map((n) => n.toLowerCase())),
       new Set(base.folder.repositories.map((n) => n.toLowerCase())),
@@ -174,9 +180,9 @@ export function mergePrivateLayout(
   choices: ReadonlyMap<string, MergeChoice> = new Map(),
 ): MergeResult {
   const publicRoot = validated(publicLayout ?? empty());
-  const overlay = parsePrivateLayout(JSON.stringify(privateLayout));
-  const base = overlay.base;
-  const privateRoot = overlay.layout;
+  const base = validated(privateLayout.base);
+  const privateRoot = validated(privateLayout.layout);
+  validatePolicies(privateLayout.visibility, privateRoot);
   const baseMap = folderIndex(base);
   const publicMap = folderIndex(publicRoot);
   const privateMap = folderIndex(privateRoot);
@@ -280,8 +286,30 @@ export function mergePrivateLayout(
         chosen.set(id, {
           id,
           name: chosenName,
-          description: v.folder.description ?? p.folder.description,
-          parent: v.parent,
+          description:
+            resolveField(
+              "folder-description",
+              v,
+              "",
+              p.folder.description ?? "",
+              v.folder.description ?? "",
+              choices,
+              conflicts,
+              publicMap,
+              privateMap,
+            ) || undefined,
+          parent:
+            resolveField(
+              "folder-parent",
+              v,
+              "",
+              p.parent ?? "",
+              v.parent ?? "",
+              choices,
+              conflicts,
+              publicMap,
+              privateMap,
+            ) || null,
           source: "merged",
         });
       } else if (p) {
@@ -348,9 +376,11 @@ export function mergePrivateLayout(
     });
   }
 
-  // Ensure parents refer to a folder that survived the merge.
-  for (const record of chosen.values())
-    if (record.parent && !chosen.has(record.parent)) record.parent = null;
+  // A deleted parent and a surviving newly added child are not a safe
+  // implicit reparenting decision. Require structural conflict resolution.
+  const orphaned = [...chosen.values()].some(
+    (record) => record.parent && !chosen.has(record.parent),
+  );
 
   // Resolve repository memberships.
   const baseMembers = memberships(base);
@@ -391,6 +421,20 @@ export function mergePrivateLayout(
       result = new Set(choice === "public" ? p : v);
     }
     for (const id of [...result]) if (!chosen.has(id)) result.delete(id);
+    // Resolving a delete-vs-edit conflict in favor of the kept folder also
+    // keeps that side's existing memberships (not just newly added ones).
+    for (const id of new Set([...b, ...p, ...v])) {
+      const record = chosen.get(id);
+      if (!record || !baseMap.has(id)) continue;
+      if (!publicMap.has(id) && record.source === "private") {
+        if (v.has(id)) result.add(id);
+        else result.delete(id);
+      }
+      if (!privateMap.has(id) && record.source === "public") {
+        if (p.has(id)) result.add(id);
+        else result.delete(id);
+      }
+    }
     finalMembers.set(key, {
       name:
         privateMembers.get(key)?.name ??
@@ -401,73 +445,114 @@ export function mergePrivateLayout(
     });
   }
 
-  // Build folder order: private ordering first, then public additions.
-  const orderOf = (
-    map: Map<string, IndexedFolder>,
-    id: string,
-    parent: string | null,
-  ) => {
-    const item = map.get(id);
-    if (!item || (item.parent ?? null) !== parent) return null;
-    return item.index;
-  };
+  // Merge relative ordering of shared members. Additions do not count as a
+  // reorder. Divergent reorders require explicit review instead of guessing.
   const children = new Map<string | null, string[]>();
-  const rank = (id: string, parent: string | null) => {
-    const v = orderOf(privateMap, id, parent);
-    if (v !== null) return v;
-    const p = orderOf(publicMap, id, parent);
-    if (p !== null) return 10000 + p;
-    return 20000 + (orderOf(baseMap, id, parent) ?? 0);
-  };
   for (const record of chosen.values()) {
-    const parent =
-      record.parent && chosen.has(record.parent) ? record.parent : null;
-    record.parent = parent;
-    if (!children.has(parent)) children.set(parent, []);
-    children.get(parent)!.push(record.id);
+    if (!children.has(record.parent)) children.set(record.parent, []);
+    children.get(record.parent)!.push(record.id);
   }
-  for (const list of children.values())
-    list.sort((a, b) => {
-      const pa = chosen.get(a)!.parent;
-      const pb = chosen.get(b)!.parent;
-      return rank(a, pa) - rank(b, pb) || a.localeCompare(b);
-    });
-
-  const repositoriesFor = (parent: string) => {
-    const names = new Map<string, { name: string; rank: number }>();
-    const from = (map: Map<string, Membership>, offset: number) => {
-      for (const [key, membership] of map)
-        if (
-          membership.folders.has(parent) &&
-          finalMembers.get(key)?.folders.has(parent) &&
-          !names.has(key)
-        )
-          names.set(key, {
-            name: membership.name,
-            rank: offset + membership.order,
-          });
-    };
-    from(privateMembers, 0);
-    from(publicMembers, 100000);
-    from(baseMembers, 200000);
-    for (const [key, membership] of finalMembers)
-      if (membership.folders.has(parent) && !names.has(key))
-        names.set(key, { name: membership.name, rank: 300000 });
-    return [...names.values()]
-      .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name))
-      .map((item) => item.name);
+  const orderFor = (map: Map<string, IndexedFolder>, parent: string | null) =>
+    [...map.values()]
+      .filter((item) => item.parent === parent)
+      .sort((a, b) => a.index - b.index)
+      .map((item) => item.folder.id);
+  const mergeOrder = (
+    key: string,
+    base: string[],
+    remote: string[],
+    local: string[],
+    allowed: Set<string>,
+  ) => {
+    const remoteIds = new Set(remote),
+      localIds = new Set(local);
+    const shared = new Set(
+      base.filter(
+        (id) => remoteIds.has(id) && localIds.has(id) && allowed.has(id),
+      ),
+    );
+    const relative = (items: string[]) =>
+      JSON.stringify(items.filter((id) => shared.has(id)));
+    const b = relative(base),
+      p = relative(remote),
+      v = relative(local);
+    let primary = local;
+    if (v === b && p !== b) primary = remote;
+    else if (p !== b && v !== b && p !== v) {
+      const choice = choices.get(key);
+      if (!choice)
+        conflicts.push({ key, kind: "order", base: b, public: p, private: v });
+      if (choice === "public") primary = remote;
+    }
+    // Insert additions in the position indicated by their nearest surviving
+    // predecessor/successor when possible; retain deterministic order.
+    const result = primary.filter((id) => allowed.has(id));
+    const present = new Set(result);
+    for (const sequence of [local, remote, base]) {
+      const next = new Map<number, string>();
+      let anchor: string | undefined;
+      for (let i = sequence.length - 1; i >= 0; i--) {
+        if (anchor) next.set(i, anchor);
+        if (present.has(sequence[i])) anchor = sequence[i];
+      }
+      for (let index = 0; index < sequence.length; index++) {
+        const id = sequence[index];
+        if (!allowed.has(id) || present.has(id)) continue;
+        const successor = next.get(index);
+        if (successor) result.splice(result.indexOf(successor), 0, id);
+        else result.push(id);
+        present.add(id);
+      }
+    }
+    for (const id of allowed) if (!present.has(id)) result.push(id);
+    return result;
+  };
+  for (const [parent, list] of children) {
+    children.set(
+      parent,
+      mergeOrder(
+        "order:folders:" + (parent ?? "root"),
+        orderFor(baseMap, parent),
+        orderFor(publicMap, parent),
+        orderFor(privateMap, parent),
+        new Set(list),
+      ),
+    );
+  }
+  const memberByFolder = new Map<string, Map<string, string>>();
+  for (const [key, membership] of finalMembers)
+    for (const id of membership.folders) {
+      if (!memberByFolder.has(id)) memberByFolder.set(id, new Map());
+      memberByFolder.get(id)!.set(key, membership.name);
+    }
+  const repositoriesFor = (id: string) => {
+    const names = memberByFolder.get(id) ?? new Map<string, string>();
+    const order = (map: Map<string, IndexedFolder>) =>
+      (map.get(id)?.folder.repositories ?? []).map((name) =>
+        name.toLowerCase(),
+      );
+    return mergeOrder(
+      "order:repositories:" + id,
+      order(baseMap),
+      order(publicMap),
+      order(privateMap),
+      new Set(names.keys()),
+    ).map((key) => names.get(key)!);
   };
 
-  const build = (parent: string | null): Folder[] => {
+  let built = 0;
+  const build = (parent: string | null, depth = 1): Folder[] => {
     const result: Folder[] = [];
     for (const id of children.get(parent) ?? []) {
+      if (++built > LIMIT.folders || depth > LIMIT.depth)
+        throw Error("Merge structure limit");
       const record = chosen.get(id)!;
       result.push({
         id: record.id,
         name: record.name,
         ...(record.description ? { description: record.description } : {}),
         repositories: repositoriesFor(id),
-        children: build(id),
+        children: build(id, depth + 1),
       });
     }
     return result;
@@ -475,16 +560,20 @@ export function mergePrivateLayout(
 
   let layout: Layout;
   try {
+    if (orphaned) throw Error("Deleted parent");
     layout = validated({ version: 1, folders: build(null) });
+    if (built !== chosen.size) throw Error("Cyclic merged parents");
   } catch {
-    layout = privateRoot;
-    conflicts.push({
-      key: "layout:invalid",
-      kind: "folder-deleted",
-      base: "Merged layout",
-      public: "Public layout",
-      private: "Private layout",
-    });
+    layout =
+      choices.get("layout:invalid") === "public" ? publicRoot : privateRoot;
+    if (!choices.has("layout:invalid"))
+      conflicts.push({
+        key: "layout:invalid",
+        kind: "folder-deleted",
+        base: "Merged layout",
+        public: "Public layout",
+        private: "Private layout",
+      });
   }
   return { layout, conflict: conflicts.length > 0, conflicts };
 }
@@ -527,4 +616,49 @@ export function applyPrivateLayout(
 ): { layout: Layout; conflict: boolean } {
   const result = mergePrivateLayout(publicLayout, privateLayout);
   return { layout: result.layout, conflict: result.conflict };
+}
+
+export function mergeVisibility(
+  base: readonly VisibilityPolicy[],
+  remote: readonly VisibilityPolicy[],
+  local: readonly VisibilityPolicy[],
+  layout: Layout,
+  choices: ReadonlyMap<string, MergeChoice> = new Map(),
+): { visibility: VisibilityPolicy[]; conflicts: MergeConflict[] } {
+  const index = (items: readonly VisibilityPolicy[]) =>
+    new Map(items.map((p) => [p.id, p.visibility]));
+  const b = index(base),
+    r = index(remote),
+    l = index(local);
+  const conflicts: MergeConflict[] = [];
+  const visibility: VisibilityPolicy[] = [];
+  for (const folder of flatten(layout.folders)) {
+    const before = b.get(folder.id) ?? "auto";
+    const remoteValue = r.get(folder.id) ?? "auto";
+    const localValue = l.get(folder.id) ?? "auto";
+    let value = localValue;
+    if (localValue === before) value = remoteValue;
+    else if (remoteValue !== before && remoteValue !== localValue) {
+      const key = "visibility:" + folder.id;
+      const choice = choices.get(key);
+      if (!choice)
+        conflicts.push({
+          key,
+          kind: "visibility",
+          folderId: folder.id,
+          folderName: folder.name,
+          base: before,
+          public: remoteValue,
+          private: localValue,
+        });
+      value =
+        choice === "public"
+          ? remoteValue
+          : choice === "private"
+            ? localValue
+            : "private";
+    }
+    if (value !== "auto") visibility.push({ id: folder.id, visibility: value });
+  }
+  return { visibility, conflicts };
 }

@@ -43,7 +43,7 @@ test("projection excludes unapproved metadata, unknown refs and private ancestor
   );
   assert.deepEqual(
     publicExport(layout, new Set(), [{ id: "public", visibility: "public" }])
-      .folders[0].repositories,
+      .folders,
     [],
   );
 });
@@ -189,4 +189,110 @@ test("public deletion of a privately modified folder needs review", () => {
   );
   assert.equal(removed.conflict, false);
   assert.equal(removed.layout.folders.length, 0);
+});
+
+test("editing baseline detects later remote rename and concurrent membership moves", () => {
+  const base = validated({
+    version: 1,
+    folders: [
+      folder("a", "A", ["Alpha"]),
+      folder("b", "B", []),
+      folder("c", "C", []),
+    ],
+  });
+  const local = validated(base);
+  local.folders[0].name = "Local";
+  local.folders[0].repositories = [];
+  local.folders[1].repositories = ["Alpha"];
+  const remote = validated(base);
+  remote.folders[0].name = "Remote";
+  remote.folders[0].repositories = [];
+  remote.folders[2].repositories = ["Alpha"];
+  const merged = mergePrivateLayout(remote, makePrivateLayout(base, local, []));
+  assert.deepEqual(
+    new Set(merged.conflicts.map((c) => c.kind)),
+    new Set(["folder-name", "membership"]),
+  );
+  const result = mergePrivateLayout(
+    remote,
+    makePrivateLayout(base, local, []),
+    new Map(merged.conflicts.map((c) => [c.key, "public"])),
+  );
+  assert.equal(result.conflict, false);
+  assert.deepEqual(result.layout, remote);
+});
+
+test("deletion versus adding a repository retains existing memberships when kept", () => {
+  const base = validated({
+    version: 1,
+    folders: [folder("a", "A", ["Alpha"])],
+  });
+  const local = validated(base);
+  local.folders[0].repositories.push("Beta");
+  const result = mergePrivateLayout(
+    empty(),
+    makePrivateLayout(base, local, []),
+    new Map([["folder:a:deleted", "private"]]),
+  );
+  assert.equal(result.conflict, false);
+  assert.deepEqual(result.layout, local);
+});
+
+test("remote-only sorting is preserved and divergent sorting is a conflict", () => {
+  const base = validated({
+    version: 1,
+    folders: [
+      folder("a", "A", ["Alpha", "Beta", "Gamma"]),
+      folder("b", "B", []),
+      folder("c", "C", []),
+    ],
+  });
+  const remote = validated(base);
+  remote.folders.reverse();
+  remote.folders[2].repositories.reverse();
+  const local = validated(base);
+  local.folders[1].name = "Local";
+  const result = mergePrivateLayout(remote, makePrivateLayout(base, local, []));
+  assert.equal(result.conflict, false);
+  assert.deepEqual(
+    result.layout.folders.map((f) => f.id),
+    ["c", "b", "a"],
+  );
+  assert.deepEqual(result.layout.folders[2].repositories, [
+    "Gamma",
+    "Beta",
+    "Alpha",
+  ]);
+  local.folders = [local.folders[1], local.folders[0], local.folders[2]];
+  const conflict = mergePrivateLayout(
+    remote,
+    makePrivateLayout(base, local, []),
+  );
+  assert.ok(conflict.conflicts.some((c) => c.kind === "order"));
+});
+
+test("merging individually acyclic parent moves cannot silently drop a cycle", () => {
+  const base = validated({
+    version: 1,
+    folders: [folder("a", "A", []), folder("b", "B", [])],
+  });
+  const local = validated({
+    version: 1,
+    folders: [folder("a", "A", [], [folder("b", "B", [])])],
+  });
+  const remote = validated({
+    version: 1,
+    folders: [folder("b", "B", [], [folder("a", "A", [])])],
+  });
+  const result = mergePrivateLayout(remote, makePrivateLayout(base, local, []));
+  assert.equal(result.conflict, true);
+  assert.ok(result.conflicts.find((c) => c.key === "layout:invalid"));
+  assert.deepEqual(
+    mergePrivateLayout(
+      remote,
+      makePrivateLayout(base, local, []),
+      new Map([["layout:invalid", "public"]]),
+    ).layout,
+    remote,
+  );
 });

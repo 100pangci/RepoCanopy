@@ -10,6 +10,8 @@ export type PublicationPreview = {
   published: Layout | null;
   names: Set<string>;
   summary: [string, string, string, string];
+  fingerprint: string;
+  privateState?: unknown;
 };
 
 export type PublishController = {
@@ -18,7 +20,8 @@ export type PublishController = {
   target: Target;
   draft: () => Layout;
   prepare: () => Promise<PublicationPreview>;
-  publish: (kind: "public" | "private") => void;
+  publish: (kind: "public" | "private", fingerprint: string) => void;
+  alive: () => boolean;
   verify: (kind: "public" | "private") => Promise<string>;
   cancelPending: () => Promise<void>;
   saveDraft: () => void;
@@ -118,18 +121,29 @@ export function openPublishDialog(controller: PublishController) {
     privateButton,
   );
 
+  let closed = false;
+  let fingerprint: string | null = null;
+  let privateReady = false;
   const modal = openModal({
     title: tr("publishLayoutTitle"),
     body,
     footer,
     className: "rc-dialog-wide",
+    onClose: () => {
+      closed = true;
+      fingerprint = null;
+      clear(previewHost);
+      clear(summary);
+    },
   });
+  const alive = () => !closed && modal.dialog.isConnected && controller.alive();
   closeButton.addEventListener("click", () => modal.close());
   advancedButton.addEventListener("click", () => {
     modal.close();
     controller.advanced();
   });
   saveButton.addEventListener("click", () => {
+    if (!alive()) return;
     controller.saveDraft();
     notice.textContent = tr("draftSaved");
   });
@@ -144,12 +158,15 @@ export function openPublishDialog(controller: PublishController) {
       privateButton,
     ])
       element.disabled = value;
+    publicButton.disabled = value || fingerprint === null;
+    privateButton.disabled = value || fingerprint === null || !privateReady;
     status.setAttribute("aria-busy", String(value));
   };
 
   const refreshStatus = async () => {
     status.textContent = "";
     for (const kind of ["public", "private"] as const) {
+      if (!alive()) return;
       if (kind === "private" && !controller.canPrivate) continue;
       const row = node("div", "rc-status-row");
       row.append(
@@ -164,6 +181,7 @@ export function openPublishDialog(controller: PublishController) {
       status.append(row);
       try {
         const result = await controller.verify(kind);
+        if (!alive()) return;
         value.textContent = tr(statusKeys[result] ?? result);
         value.dataset.state = result;
       } catch {
@@ -174,6 +192,7 @@ export function openPublishDialog(controller: PublishController) {
   };
 
   cancelPending.addEventListener("click", async () => {
+    if (!alive()) return;
     setBusy(true);
     try {
       await controller.cancelPending();
@@ -185,14 +204,14 @@ export function openPublishDialog(controller: PublishController) {
   });
 
   publicButton.addEventListener("click", () => {
-    if (busy) return;
+    if (busy || !alive() || fingerprint === null) return;
     notice.textContent = "";
-    controller.publish("public");
+    controller.publish("public", fingerprint);
   });
   privateButton.addEventListener("click", () => {
-    if (busy) return;
+    if (busy || !alive() || fingerprint === null) return;
     notice.textContent = "";
-    controller.publish("private");
+    if (privateReady) controller.publish("private", fingerprint);
   });
 
   publicButton.hidden = false;
@@ -218,6 +237,20 @@ export function openPublishDialog(controller: PublishController) {
     node("p", "rc-publish-note", tr("privacyNotice")),
   );
 
+  // Pure navigation; GitHub still owns repository creation and visibility.
+  for (const [repo, visibility] of [
+    [target.organization ? ".github" : owner, "public"],
+    ["repocanopy-private", "private"],
+  ]) {
+    const link = node("a", "btn btn-sm", tr("createConfigRepo") + ": " + repo);
+    link.href =
+      "https://github.com/new?" +
+      new URLSearchParams({ name: repo, visibility, owner });
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    targets.append(link);
+  }
+
   const summaryItem = (label: string, value: string) => {
     const wrapper = node("div");
     wrapper.append(node("dt", "", label), node("dd", "", value));
@@ -229,6 +262,9 @@ export function openPublishDialog(controller: PublishController) {
     notice.textContent = tr("checking");
     try {
       const preview = await controller.prepare();
+      if (!alive()) return;
+      fingerprint = preview.fingerprint;
+      privateReady = !!preview.privateState;
       const publicCount = visibilityCount(preview.publicLayout, preview.names);
       const privateCount = flatten(preview.fullLayout.folders).reduce(
         (sum, folder) => sum + folder.repositories.length,

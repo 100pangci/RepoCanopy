@@ -538,5 +538,41 @@
   },
   "editorChecking": {
     "message": "Verifying target and preparing the editor…"
+  },
+  "publicExportDownload": {
+    "message": "Download public JSON"
+  },
+  "privateBackupDownload": {
+    "message": "Download sensitive local backup"
+  },
+  "privateBackupRestore": {
+    "message": "Restore backup from JSON editor"
+  },
+  "sensitiveBackupNotice": {
+    "message": "The full JSON editor and local backup may contain private repository names and folder metadata. Keep backups local and never commit them to a public repository. Public copy and download use independently verified visibility."
+  },
+  "draftConflict": {
+    "message": "Remote and local draft conflict"
+  },
+  "useRemote": {
+    "message": "Use remote"
+  },
+  "useLocal": {
+    "message": "Use local"
+  },
+  "createConfigRepo": {
+    "message": "Create configuration repository on GitHub"
+  },
+  "verificationPending": {
+    "message": "Verification pending; draft retained locally."
+  },
+  "conflictOrder": {
+    "message": "Ordering conflict"
+  },
+  "setupRepositoryNotice": {
+    "message": "Confirm the correct owner and visibility on GitHub, and initialize the default branch (for example with a README). Return to this page to publish the JSON."
+  },
+  "publicExportPreview": {
+    "message": "Preview public JSON"
   }
 }

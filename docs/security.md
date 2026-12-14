@@ -1,41 +1,95 @@
 # Security model
 
-A configuration is never executable. All shape, count, nesting, character and
-byte limits are enforced in the runtime parser; unknown fields are rejected.
-Only actual verified current-owner repository names become visible cards.
-User-facing strings are assigned to textContent. No remotely specified links,
-styles, selectors, event handlers, code, or additional requests.
+## Trust boundaries
 
-Configuration fetch: fixed GitHub Contents endpoint, omitted credentials,
-no redirects, fixed path, explicit timeout, streamed size cap and strict UTF-8.
-Pagination fetch: same-origin GitHub only, exact current target and existing
-filters, only next links sourced from GitHub HTML, no redirects. The parsed
-HTML is not inserted verbatim; safe native markup is reconstructed using an
-allowlist. Public export drops all references not explicitly verified public
-in the currently loaded page data. Folder labels and descriptions are free
-text; inspect them before publishing. No privileged API writing.
+- Remote public and private configuration is declarative, not executable.
+  Both v1 parsers reject unknown fields/versions, invalid names, control
+  characters, prototype-related fields, duplicate IDs and invalid nested
+  structures. UTF-8 bytes, references, folder count and depth are bounded.
+  Folder strings are rendered as text; configurations cannot specify URLs,
+  HTML, CSS, selectors, scripts, requests or permissions.
+- Public configuration and inventory requests are credentialless, limited to
+  fixed GitHub API paths, reject redirects and have timeout/stream bounds.
+  A failed or truncated inventory cannot authorize an export. Duplicate
+  inventory entries across pages abort rather than accepting a moving snapshot.
+- Private discovery is same-origin only, scoped to the current viewer and
+  fixed private repository/file. Repository visibility, identity, default
+  branch and recognized GitHub code-page data are verified; a missing file
+  is checked against the still-accessible private repository. No token, cookie
+  extraction, authenticated API, OAuth app or custom server is used.
+- Pagination is same-origin, owner/filter/identity constrained and bounded to
+  100 pages and 10,000 rows. Fetched cards are reconstructed with safe HTML/SVG
+  tags and attributes rather than imported verbatim. Custom elements, executable
+  markup, external resource URLs and event attributes are excluded.
+- Permissions remain storage, GitHub content-script access and the GitHub API
+  host only. Userscript grants remain isolated local storage only.
 
-The browser requests storage, github.com content access and api.github.com
-host access only. No remote executable assets or telemetry. Report vulnerabilities
-privately through GitHub's security reporting if enabled.
+## Public projection
 
-## Publishing and private overlay
+Every application-owned public preview, clipboard copy, JSON download and
+publication uses the same projection, backed by a fresh anonymous public
+repository inventory. The current DOM list is never the allowlist. Unknown,
+internal, private, renamed, transferred or deleted names are not eligible.
+Private policy excludes the entire subtree. Unapproved labels/descriptions and
+private-only branches are excluded even when the folder was once approved.
+Mixed folders require explicit public metadata approval (or unchanged existing
+public metadata under the automatic policy). Excluded repository names found
+as literal tokens in folder ID, name or description also exclude that folder.
+Only relative ordering of surviving public items is emitted; there are no
+private slots, counts or visibility policy records.
 
-Publication is a user-initiated read-and-navigate workflow, never a GitHub
-write API. Public inventory and configuration use credentialless HTTPS with
-redirect rejection and bounded responses. The private probe accepts only the
-fixed GitHub same-origin configuration repository, current session identity,
-positive private visibility and a recognized default-branch file payload.
-No private remote cache is persisted. Publication tasks expire after 30
-minutes and are scoped by identity, target and configuration kind. Clipboard
-copy rechecks the exact editor URL, repository visibility and remote version;
-the user confirms the commit.
+Folder labels/descriptions are arbitrary user-written text. No algorithm can
+prove that an arbitrary string contains no sensitive information; review
+explicitly approved public metadata and the final public preview. The full
+editor and sensitive backup are intentionally private. The backup has a distinct
+format marker, account/target binding and filename; both wire parsers reject it.
 
-Native editor handoff fills only a recognized editor on the exact expected URL
-and never locates, focuses or clicks a commit control. Publishing is blocked
-when the viewer is not the owner or a verified organization editor, when the
-target or repository visibility changed, when the page was reached through a
-filter or partial pagination, or when a private merge conflict is unresolved.
-Any failed check preserves the previous state and leaves the user on the native
-page. Full private-chain acceptance against real test repositories is still
-pending; the implementation fails closed until then.
+## Sessions and publication
+
+Navigation, account changes, Turbo cache/render, pagehide and extension
+invalidation abort page operations, close dialogs/menus and remove the old
+grouped DOM. Async results are checked against the originating page and viewer.
+Local drafts persist under viewer + target keys; the write queue cannot let
+an earlier session's pending save overtake a new session's save.
+
+Private access and editor permission use short leases, refreshed proactively
+and on visible/focused tabs. Successful unchanged checks do not rebuild the
+layout. Transient errors retain the saved draft; expired/unverified private
+state is hidden until renewed. Definitive access loss closes sensitive UI.
+Private read permission is not organization edit permission: a matching native
+editor must be verified for organization publication.
+
+Public and private edits retain the base observed at the beginning of editing.
+The latest remote layout and policies are three-way merged before preview.
+Divergent metadata, parent/membership, deletion, ordering and visibility changes
+require explicit choices; cyclic/oversized results are not silently accepted.
+Choices are scoped to the exact merge inputs and are invalidated by new remote
+revisions. After a successful merge the reviewed result becomes the next local
+baseline. Publication rechecks preview fingerprint, actual current public and
+private states, branch, identity and visibility. A public task originating from
+a private overlay retains only a SHA-256 guard for that private revision, not the
+private JSON. A private task's public base must still match the public file.
+
+The native handoff expires after 30 minutes. Before filling, it rechecks the
+current task, exact URL, same-origin editor identity/repository, branch,
+related configurations, editor instance, filename and public inventory.
+It never selects or clicks a Commit control. An ambiguous editor fails closed
+to user-controlled copy; the copy still requires verification. A user must
+review GitHub's native editor and commit dialog.
+
+## Remaining boundaries
+
+GitHub's native commit operation is not an atomic compare-and-swap controlled
+by RepoCanopy. Configuration, access or repository visibility can change after
+the last check and before a user confirms the commit. The user must reread the
+preview if an editor is left open, and GitHub's normal conflict controls remain
+authoritative. The extension cannot erase data manually copied to the clipboard,
+saved to local backup, or deliberately entered into GitHub's editor. Local
+drafts and pending private publications may contain sensitive data on the
+device; they are not browser-sync data or analytics. The private overlay is
+not a durable remote cache. A renamed or transferred repository is not inferred
+from its old name: unresolved references need explicit user correction.
+
+Real authenticated cross-device and permission-revocation acceptance remains
+required before a formal 0.1.1 release. Report vulnerabilities privately through
+GitHub security reporting if enabled.

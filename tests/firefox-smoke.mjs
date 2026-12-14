@@ -2,12 +2,15 @@
 // GitHub fixture proxy. No external accounts or credentials are involved.
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer as httpServer } from "node:http";
 import { createServer as httpsServer } from "node:https";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+const live = process.env.LIVE_GITHUB === "1";
+const liveProxy =
+  live && process.env.HTTPS_PROXY ? new URL(process.env.HTTPS_PROXY) : null;
 const temp = await mkdtemp(tmpdir() + "/repocanopy-firefox-");
 const key = temp + "/key.pem",
   cert = temp + "/cert.pem";
@@ -121,17 +124,57 @@ const exec = (script) =>
   rpc("POST", "/session/" + session + "/execute/sync", { script, args: [] });
 try {
   await until(async () => (await rpc("GET", "/status")).ready, 10000);
+  let trustedProfile;
+  if (live && process.env.FIREFOX_CA_CERT) {
+    // Trust only the explicitly supplied environment CA in this disposable
+    // profile; live acceptance never disables TLS certificate verification.
+    const profileDir = temp + "/trusted-profile";
+    await mkdir(profileDir);
+    execFileSync("certutil", [
+      "-N",
+      "-d",
+      "sql:" + profileDir,
+      "--empty-password",
+    ]);
+    execFileSync("certutil", [
+      "-A",
+      "-d",
+      "sql:" + profileDir,
+      "-n",
+      "Acceptance environment CA",
+      "-t",
+      "C,,",
+      "-i",
+      process.env.FIREFOX_CA_CERT,
+    ]);
+    const profileZip = temp + "/profile.zip";
+    execFileSync("zip", ["-q", "-r", profileZip, "."], { cwd: profileDir });
+    trustedProfile = (await readFile(profileZip)).toString("base64");
+  }
   const caps = await rpc("POST", "/session", {
     capabilities: {
       alwaysMatch: {
         browserName: "firefox",
-        acceptInsecureCerts: true,
+        acceptInsecureCerts: !live,
         "moz:firefoxOptions": {
+          ...(process.env.FIREFOX_PATH
+            ? { binary: process.env.FIREFOX_PATH }
+            : {}),
+          ...(trustedProfile ? { profile: trustedProfile } : {}),
           args: ["-headless"],
           prefs: {
-            "network.proxy.type": 1,
-            "network.proxy.ssl": "127.0.0.1",
-            "network.proxy.ssl_port": proxyPort,
+            "network.proxy.type": live ? (liveProxy ? 1 : 0) : 1,
+            "network.proxy.ssl": liveProxy ? liveProxy.hostname : "127.0.0.1",
+            "network.proxy.ssl_port": liveProxy
+              ? Number(liveProxy.port || 80)
+              : proxyPort,
+            ...(liveProxy
+              ? {
+                  "network.proxy.http": liveProxy.hostname,
+                  "network.proxy.http_port": Number(liveProxy.port || 80),
+                }
+              : {}),
+            "security.enterprise_roots.enabled": live,
             "network.proxy.no_proxies_on": "localhost,127.0.0.1",
             "network.trr.mode": 5,
             "network.captive-portal-service.enabled": false,
@@ -145,31 +188,40 @@ try {
     path: resolve("artifacts/RepoCanopy-firefox.zip"),
     temporary: true,
   });
-  for (const url of [
-    "https://github.com/alice?tab=repositories",
-    "https://github.com/orgs/acme/repositories",
-  ]) {
-    await rpc("POST", "/session/" + session + "/url", { url });
-    await until(() =>
-      exec("return !!document.querySelector('.rc-root .rc-header summary')"),
+  if (live) {
+    await mkdir("test-results/live-firefox", { recursive: true });
+    const personal = "https://github.com/100pangci?tab=repositories";
+    const org = "https://github.com/orgs/github/repositories";
+    const open = async (url) => {
+      await rpc("POST", "/session/" + session + "/url", { url });
+      await until(
+        () =>
+          exec(
+            "return document.querySelectorAll('[data-repocanopy]').length === 1",
+          ),
+        60000,
+      );
+      assert.equal(
+        await exec(
+          "return !!document.querySelector('meta[name=\"user-login\"]')?.content",
+        ),
+        false,
+      );
+    };
+    await open(personal);
+    await until(
+      () =>
+        exec(
+          "return document.querySelector('.rc-root')?.dataset.grouped==='true' && document.querySelectorAll('.rc-repo-item').length>30 && !document.querySelector('.rc-status')?.textContent.includes('Loading') && !document.querySelector('.rc-status')?.textContent.includes('partial')",
+        ),
+      60000,
     );
-    // If the extension background cannot use the WebDriver certificate
-    // exemption, still exercise private local grouping via same-origin pages.
-    await exec(
-      "document.querySelector('[data-rc-action=edit-folders]').click();return true;",
-    );
-    await until(() =>
-      exec(
-        "return document.querySelector('.rc-tree')?.textContent.includes('Beta')",
+    await writeFile(
+      "test-results/live-firefox/personal.png",
+      Buffer.from(
+        await rpc("GET", "/session/" + session + "/screenshot"),
+        "base64",
       ),
-    );
-    assert.equal(
-      await exec("return document.querySelectorAll('.rc-repo-item').length"),
-      3,
-    );
-    assert.equal(
-      await exec("return document.querySelector('.rc-root').dataset.grouped"),
-      "true",
     );
     await exec(
       "document.querySelector('[data-rc-action=layout-original]').click();return true;",
@@ -178,10 +230,69 @@ try {
       await exec("return document.querySelector('.rc-root').dataset.grouped"),
       "false",
     );
-  }
-  console.log(
-    "Firefox MV3 temporary extension smoke passed (personal/organization fixtures, pagination, original list)",
-  );
+    assert.ok(
+      await exec(
+        "return document.querySelectorAll('#user-repositories-list li').length>0",
+      ),
+    );
+    await open(org);
+    await writeFile(
+      "test-results/live-firefox/organization.png",
+      Buffer.from(
+        await rpc("GET", "/session/" + session + "/screenshot"),
+        "base64",
+      ),
+    );
+    await rpc("POST", "/session/" + session + "/back", {});
+    await until(
+      () =>
+        exec(
+          "return document.querySelectorAll('[data-repocanopy]').length===1",
+        ),
+      30000,
+    );
+    console.log(
+      "Firefox MV3 actual anonymous GitHub: public grouping, multi-page collection, original list, organization, back navigation passed",
+    );
+  } else
+    for (const url of [
+      "https://github.com/alice?tab=repositories",
+      "https://github.com/orgs/acme/repositories",
+    ]) {
+      await rpc("POST", "/session/" + session + "/url", { url });
+      await until(() =>
+        exec("return !!document.querySelector('.rc-root .rc-header summary')"),
+      );
+      // If the extension background cannot use the WebDriver certificate
+      // exemption, still exercise private local grouping via same-origin pages.
+      await exec(
+        "document.querySelector('[data-rc-action=edit-folders]').click();return true;",
+      );
+      await until(() =>
+        exec(
+          "return document.querySelector('.rc-tree')?.textContent.includes('Beta')",
+        ),
+      );
+      assert.equal(
+        await exec("return document.querySelectorAll('.rc-repo-item').length"),
+        3,
+      );
+      assert.equal(
+        await exec("return document.querySelector('.rc-root').dataset.grouped"),
+        "true",
+      );
+      await exec(
+        "document.querySelector('[data-rc-action=layout-original]').click();return true;",
+      );
+      assert.equal(
+        await exec("return document.querySelector('.rc-root').dataset.grouped"),
+        "false",
+      );
+    }
+  if (!live)
+    console.log(
+      "Firefox MV3 temporary extension smoke passed (personal/organization fixtures, pagination, original list)",
+    );
 } finally {
   if (session) await rpc("DELETE", "/session/" + session).catch(() => {});
   driver.kill();

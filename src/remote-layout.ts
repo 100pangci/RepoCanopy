@@ -4,6 +4,9 @@ import {
   configurationURL,
   LIMIT,
   parseLayout,
+  publicExport,
+  empty,
+  type VisibilityPolicy,
   repoName,
   targetFromURL,
   type Layout,
@@ -17,6 +20,8 @@ import {
   serializedLines,
 } from "./react-embedded.ts";
 
+// Only definitive access failures revoke a valid private lease immediately.
+export class AccessLost extends Error {}
 export type ConfigKind = "public" | "private";
 export type RemoteState = {
   kind: ConfigKind;
@@ -71,6 +76,7 @@ const apiRead = (url: string, signal?: AbortSignal, raw = false) =>
 export async function freshPublicNames(target: Target, signal?: AbortSignal) {
   const { owner } = destination(target, "public");
   const names = new Set<string>();
+  const seen = new Set<string>();
   for (let page = 1; page <= 100; page++) {
     const response = await apiRead(
       API +
@@ -91,6 +97,15 @@ export async function freshPublicNames(target: Target, signal?: AbortSignal) {
       throw Error("Unrecognized public inventory");
     for (const r of rows) {
       if (
+        typeof r?.name === "string" &&
+        r.owner?.login?.toLowerCase() === owner
+      ) {
+        const name = r.name.toLowerCase();
+        if (seen.has(name))
+          throw Error("Public inventory changed during pagination");
+        seen.add(name);
+      }
+      if (
         r?.private === false &&
         r.visibility === "public" &&
         r.owner?.login?.toLowerCase() === owner &&
@@ -98,10 +113,32 @@ export async function freshPublicNames(target: Target, signal?: AbortSignal) {
       )
         names.add(r.name.toLowerCase());
     }
-    if (rows.length < 100) return names;
+    if (
+      rows.length < 100 &&
+      !/rel="next"/.test(response.headers.get("link") ?? "")
+    )
+      return names;
   }
   throw Error("Public inventory limit");
 }
+export async function projectPublic(
+  target: Target,
+  layout: Layout,
+  policies: readonly VisibilityPolicy[],
+  signal: AbortSignal,
+  previous?: Layout | null,
+) {
+  const names = await freshPublicNames(target, signal);
+  const published =
+    previous === undefined ? await readPublicLayout(target, signal) : previous;
+  signal.throwIfAborted();
+  return {
+    names,
+    published,
+    layout: publicExport(layout, names, policies, published ?? empty()),
+  };
+}
+
 export async function readPublicLayout(
   target: Target,
   signal?: AbortSignal,
@@ -129,7 +166,13 @@ export async function readPublicState(
   )
     throw Error("Unverified public repository");
   branchPath(meta.default_branch);
-  const file = await apiRead(configurationURL(target), signal, true);
+  const file = await apiRead(
+    configurationURL(target) +
+      "?ref=" +
+      encodeURIComponent(meta.default_branch),
+    signal,
+    true,
+  );
   if (file.status !== 404 && !file.ok)
     throw Error("Public configuration unavailable");
   const body =
@@ -159,13 +202,16 @@ async function webPage(
   // A missing file under an already verified private repository is not an
   // access denial. Callers may ask for that single, bounded absence result.
   if (missing && response.status === 404) return null;
+  if ([401, 403, 404].includes(response.status))
+    throw new AccessLost("GitHub access unavailable");
   if (!response.ok || response.url !== url)
     throw Error("GitHub page unavailable");
   const doc = new DOMParser().parseFromString(
     await boundedText(response, 8 * 1024 * 1024),
     "text/html",
   );
-  if (viewer(doc) !== identity) throw Error("Session identity changed");
+  if (viewer(doc) !== identity)
+    throw new AccessLost("Session identity changed");
   return doc;
 }
 
@@ -176,7 +222,7 @@ function privateProof(doc: Document, owner: string, repo: string) {
     meta("octolytics-dimension-repository_nwo")?.toLowerCase() !==
     owner + "/" + repo
   )
-    throw Error("Private repository visibility not verified");
+    throw new AccessLost("Private repository visibility not verified");
   // Classic pages expose public=false plus the header label. React pages omit
   // that meta; require the serialized repo record to be private and to carry
   // the same repository id as the page metadata.
@@ -193,7 +239,7 @@ function privateProof(doc: Document, owner: string, repo: string) {
   const repoId = meta("octolytics-dimension-repository_id");
   const record = reactRepoRecord(reactState(doc));
   if (!repoId || record.id !== repoId || record.private !== true)
-    throw Error("Private visibility not confirmed");
+    throw new AccessLost("Private visibility not confirmed");
 }
 
 type CodePayload = {
@@ -265,7 +311,15 @@ export async function readPrivateState(
     // blob is a missing configuration, not an access denial.
     react,
   );
-  if (!blob) return { ...d, kind: "private", branch, body: null };
+  if (!blob) {
+    // A file 404 may also mean permission disappeared between the two reads.
+    const recheck = await webPage(root, identity, signal);
+    if (!recheck) throw new AccessLost("Private access unavailable");
+    privateProof(recheck, d.owner, d.repo);
+    if (embeddedCode(recheck).repo?.defaultBranch !== branch)
+      throw Error("Private branch changed");
+    return { ...d, kind: "private", branch, body: null };
+  }
   privateProof(blob, d.owner, d.repo);
   const payload = embeddedCode(blob);
   if (
@@ -307,5 +361,39 @@ export async function verifyViewer(
   const u = new URL(url);
   await webPage(u.pathname + u.search, identity, signal);
   if (location.href !== url || viewer(document) !== identity)
-    throw Error("Session changed");
+    throw new AccessLost("Session changed");
+}
+
+// Organization membership is not proof of write permission. Require access to
+// the native editor for the exact target and its verified default branch.
+export async function verifyEditorContext(
+  state: RemoteState,
+  identity: string,
+  signal?: AbortSignal,
+) {
+  const u = new URL(editorURL(state));
+  const doc = await webPage(u.pathname + u.search, identity, signal);
+  const nwo = doc
+    ?.querySelector('meta[name="octolytics-dimension-repository_nwo"]')
+    ?.getAttribute("content")
+    ?.toLowerCase();
+  if (!doc || nwo !== state.owner + "/" + state.repo)
+    throw new AccessLost("Native editor context changed");
+  return doc;
+}
+
+export async function verifyEditorAccess(
+  target: Target,
+  identity: string,
+  signal?: AbortSignal,
+  state?: RemoteState,
+) {
+  const expected = state ?? (await readPublicState(target, signal));
+  const doc = await verifyEditorContext(expected, identity, signal);
+  if (
+    !doc.querySelector(
+      'react-app[app-name="react-code-editor"], react-app[app-name="react-file-editor"], #file-name, input[name="filename"], textarea[name="value"], [data-testid="code-editor"]',
+    )
+  )
+    throw new AccessLost("Native edit permission unavailable");
 }

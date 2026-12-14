@@ -46,6 +46,7 @@ jobs:
           git diff -- scripts tests
       - run: npm run check
       - run: npm test
+      - run: node tests/performance.mjs
       - run: npm run package
       - run: npm run verify
       - run: node tests/userscript-smoke.mjs
@@ -57,8 +58,10 @@ jobs:
           done
           exit 1
       - run: node tests/browser-smoke.mjs
+      - run: node tests/live-browser.mjs
       - run: firefox --version && geckodriver --version
       - run: node tests/firefox-smoke.mjs
+      - run: LIVE_GITHUB=1 node tests/firefox-smoke.mjs
       - name: Verify published tag
         env:
           TAG: ${{ steps.version.outputs.tag }}

@@ -538,5 +538,41 @@
   },
   "editorChecking": {
     "message": "ターゲットを検証し、エディターを準備しています…"
+  },
+  "publicExportDownload": {
+    "message": "公開 JSON をダウンロード"
+  },
+  "privateBackupDownload": {
+    "message": "機密ローカルバックアップを保存"
+  },
+  "privateBackupRestore": {
+    "message": "JSON エディターから復元"
+  },
+  "sensitiveBackupNotice": {
+    "message": "完全な JSON とバックアップには非公開リポジトリ名やフォルダー情報が含まれる場合があります。ローカルでのみ保管し、公開リポジトリにコミットしないでください。公開出力は公開範囲を独立して検証します。"
+  },
+  "draftConflict": {
+    "message": "リモートとローカルの競合"
+  },
+  "useRemote": {
+    "message": "リモートを使用"
+  },
+  "useLocal": {
+    "message": "ローカルを使用"
+  },
+  "createConfigRepo": {
+    "message": "GitHub で設定リポジトリを作成"
+  },
+  "verificationPending": {
+    "message": "再検証中。下書きはローカルに保存されています。"
+  },
+  "conflictOrder": {
+    "message": "順序の競合"
+  },
+  "setupRepositoryNotice": {
+    "message": "GitHub で所有者と公開範囲を確認し、README などで既定ブランチを初期化してください。その後このページに戻って JSON を公開できます。"
+  },
+  "publicExportPreview": {
+    "message": "公開 JSON のプレビュー"
   }
 }

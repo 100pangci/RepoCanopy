@@ -45,10 +45,19 @@ repository. It must not be fetched with a public endpoint or cached across
 permission changes.
 
 When the public base matches, the full tree is authoritative; when the private
-tree is unchanged from the base, use the new public tree. Otherwise report an
-explicit conflict and show the public tree without destroying the private
-overlay. This deliberately conservative rule avoids silent loss on concurrent
-moves, deletions and reordering.
+tree is unchanged from the base, use the new public tree. Otherwise apply a
+three-way merge by globally unique folder ID and case-insensitive repository
+name. Independent changes merge; conflicting metadata, parent changes,
+deletion-versus-edit, memberships, relative sibling/repository ordering and
+visibility require review. Invalid combined structures (including cycles or
+limit violations) require explicit selection of a valid side. A client must
+not silently overwrite a divergent remote version.
+
+For editing and publishing, clients should retain the public revision, private
+envelope revision and effective layout at edit start. A private envelope must
+be based on the actual published public layout, not an unpublished projection.
+Recheck both related revisions before handing off to the native editor. The
+protocol itself supplies no atomic GitHub commit lock.
 
 Public projection emits an independent v1 document. A private folder and its
 entire subtree are excluded; their public repositories remain uncategorized
@@ -56,5 +65,13 @@ unless separately assigned to a public folder. A public policy explicitly
 approves the folder's name, ID and description. Auto includes only unchanged
 previously published metadata and excludes folders with nonpublic references
 or excluded children. New metadata needs explicit approval. Unknown repository
-visibility is nonpublic. No private counts, slots, policy records or private
-envelope fields are emitted.
+visibility is nonpublic. A previously nonempty branch that would contain only
+excluded material is omitted, even if its label was approved; genuinely empty
+approved public folders remain legal. Excluded repository-name tokens in
+folder metadata are also excluded. No private counts, slots, policy records
+or private envelope fields are emitted.
+
+The client-specific sensitive local backup uses the format marker
+`repocanopy-sensitive-local-backup`, version 1, identity, target, layout and
+visibility. It is not a wire document and MUST NOT be published. Both v1 wire
+schemas reject it. Public and private v1 wire layouts are otherwise unchanged.

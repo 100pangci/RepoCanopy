@@ -211,9 +211,24 @@ export function publicExport(
     flatten(validated(previousPublic).folders).map((f) => [f.id, f]),
   );
   const isPublic = (name: string) => knownPublic.has(name.toLowerCase());
+  const excludedNames = new Set(
+    flatten(clean.folders).flatMap((f) =>
+      f.repositories
+        .filter((name) => !isPublic(name))
+        .map((name) => name.toLowerCase()),
+    ),
+  );
+  const containsExcludedName = (text: string) =>
+    (text.toLowerCase().match(/[a-z0-9_.-]+/g) ?? []).some((word) =>
+      excludedNames.has(word),
+    );
   function project(f: Folder): Folder | null {
     const v = policy.get(f.id) ?? "auto";
-    if (v === "private") return null;
+    if (
+      v === "private" ||
+      [f.id, f.name, f.description ?? ""].some(containsExcludedName)
+    )
+      return null;
     const old = prior.get(f.id);
     const alreadyPublic =
       old?.name === f.name && old.description === f.description;
@@ -223,6 +238,14 @@ export function publicExport(
       return result ? [result] : [];
     });
     const repositories = f.repositories.filter(isPublic);
+    // A folder containing only excluded material is itself excluded, even
+    // when its label was approved earlier. Empty public folders remain legal.
+    if (
+      !repositories.length &&
+      !children.length &&
+      (f.repositories.length || f.children.length)
+    )
+      return null;
     if (
       v === "auto" &&
       (repositories.length !== f.repositories.length ||

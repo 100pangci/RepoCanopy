@@ -30,9 +30,14 @@ requires Mozilla signing; these ZIPs are unsigned. Reload GitHub after installat
 
 ## Publish your layout
 
-Create a public profile repository named after your username, then create
-`.github/repository-folders.json` in its default branch. Organizations instead
-use the root file `repository-folders.json` in their public `.github` repository.
+The folders menu offers **Create configuration repository on GitHub** and the
+publish dialog provides initialization links. For a personal account use a
+public profile repository named after your username and
+`.github/repository-folders.json` on its default branch. Organizations use
+`repository-folders.json` in their public `.github` repository. For private
+sync create `repocanopy-private` with private visibility, initialize its default
+branch (for example with a README), then return to the repositories page.
+RepoCanopy can prepare the missing configuration file in GitHub's native editor.
 
 ```json
 {
@@ -69,9 +74,12 @@ start with the developer's structure. Add folders, drag repositories between
 folders (Ctrl/Command to add a membership), drag folders, or use their action
 menus and Move buttons. Select multiple repositories for batch moves. Up/Down
 buttons support keyboard reordering. Original List restores GitHub's display.
-Clear local layout resets the selected local layer. Copy/download public JSON
-and import it on another browser to transfer public classifications. An explicitly
-confirmed private local backup is also available in editable modes; do not publish it.
+Copy or download independently verified public JSON and import it on another
+browser to transfer public classifications. For full layouts, use the separate
+sensitive local backup download. Restore it by pasting its JSON into Advanced
+settings and choosing **Restore backup from JSON editor** on the same account
+and target. It restores visibility policies as well as folder data; neither wire
+parser accepts it for publication. Keep the backup private.
 
 ## Build and test
 
@@ -114,20 +122,26 @@ redo changes.
 
 Private configuration is discovered only from GitHub same-origin pages and
 embedded page data that the signed-in user can already read. It is merged in
-page memory, never exported, never persisted as a private remote cache, and
-never obtained by reading cookies or tokens. Missing access, an unknown viewer
-or unverified visibility falls back to the public layout with a notice. The
-merge keeps local private classifications; conflicting changes require an
-explicit per-item choice and are never silently discarded. If the private
-repository is missing, create the initial file through GitHub's native page.
+page memory, never persisted as a private remote cache, and never obtained by
+reading cookies or tokens. Short leases are renewed in the background and on
+focus/visibility changes. Confirmed access loss suspends the private view;
+transient errors retain the sensitive local draft. The editing baseline is
+captured before the first edit and retained across reopening. Independent
+remote and local changes merge automatically; conflicting edits require an
+explicit local/remote choice before reviewing the merged publication.
 
 Saving a draft does not publish. Publishing rechecks the anonymous public
 inventory and fails closed when filters are active, pagination is incomplete,
-the target changed or conflicts are unresolved.
+the target changed or conflicts are unresolved. If the remote changes after
+preview, review the new preview before trying again. GitHub owns the final
+commit, so the interval between the last check and the native commit remains
+a concurrency boundary. Review sensitive folder labels and the exact native
+editor destination. See [security](docs/security.md), [privacy](docs/privacy.md)
+and [testing](docs/testing.md).
 
 ### Real-environment acceptance
 
-In December 2026 a real signed-in GitHub session was used to verify personal
+Before the 0.1.1 hardening changes, in December 2026 a real signed-in GitHub session was used to verify personal
 and organization lists, anonymous viewing, native filtering, sorting,
 pagination, back/forward navigation, complete Original List restoration, local
 editing, drag-and-drop, and both publish previews. With user-authorized public
@@ -140,3 +154,15 @@ private rename was published and verified the same way. Remaining real-environme
 gaps are the live conflict-resolution flow, the reverse publish order, and
 Firefox/Tampermonkey live installations; Violentmonkey MV3 injection was
 verified separately.
+
+### 0.1.1 public-browser acceptance
+
+The unpacked 0.1.1 candidate was installed temporarily in Firefox ESR against the
+real anonymous GitHub site. The profile's 45 repositories were collected
+across two pages, grouped with the existing public configuration, restored
+to the native list, and visited alongside a real organization page.
+
+![Firefox ESR, real anonymous GitHub public grouping](docs/screenshots/firefox-live-public.webp)
+
+Authenticated publication and two-profile conflict acceptance remain pending;
+see [testing](docs/testing.md).
