@@ -92,7 +92,7 @@ test("real DOM grouped view, safe literal labels, editing, export, original and 
     assert.ok(d.querySelector(".rc-tree").textContent.includes("My folder"));
     click("JSON / Publish");
     const output = JSON.parse(d.querySelector("textarea").value);
-    assert.deepEqual(output.folders[0].repositories, ["Alpha"]);
+    assert.deepEqual(output.folders, []);
     await delay(30);
     assert.ok(db.has("layout:v1:viewer:user:alice"));
     click("Original List");

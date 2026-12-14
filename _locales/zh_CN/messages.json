@@ -151,5 +151,29 @@
   },
   "showMore": {
     "message": "显示更多仓库"
+  },
+  "undo": {
+    "message": "撤销"
+  },
+  "redo": {
+    "message": "重做"
+  },
+  "folderVisibility": {
+    "message": "文件夹可见性"
+  },
+  "visibility_auto": {
+    "message": "自动（仅已公开元数据）"
+  },
+  "visibility_public": {
+    "message": "公开"
+  },
+  "visibility_private": {
+    "message": "私有"
+  },
+  "confirmPublicFolder": {
+    "message": "允许公开此文件夹的名称、ID 和描述？请检查其中的隐私信息。"
+  },
+  "removeMembership": {
+    "message": "从此文件夹移除"
   }
 }

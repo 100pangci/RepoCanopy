@@ -72,6 +72,9 @@ try {
       .count(),
     1,
   );
+  await page.locator(".rc-menu summary").click();
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".rc-menu select").selectOption("public", { force: true });
   await page.getByRole("button", { name: "JSON / Publish" }).click();
   assert.equal(
     JSON.parse(await page.locator(".rc-root textarea").inputValue()).folders[0]

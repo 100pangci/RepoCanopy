@@ -31,3 +31,30 @@ also enforce total limits, depth, global ID uniqueness and input byte limits.
 Never interpret fields as markup, script, selectors, style or network addresses.
 
 Local personalization is client-specific and not part of the wire protocol.
+
+## Private overlay envelope (version 1, experimental)
+
+The public v1 schema is unchanged. The separate private envelope has exactly
+four fields: `version: 1`, `base` (the public layout the editor observed),
+`layout` (the full v1 tree), and `visibility` (unique folder ID and
+`auto`, `public` or `private` policy pairs). Its complete encoded size
+must not exceed 256 KiB. See [private-v1.schema.json](private-v1.schema.json).
+A private configuration belongs only at
+`<owner>/repocanopy-private/repository-folders.json` in a verified private
+repository. It must not be fetched with a public endpoint or cached across
+permission changes.
+
+When the public base matches, the full tree is authoritative; when the private
+tree is unchanged from the base, use the new public tree. Otherwise report an
+explicit conflict and show the public tree without destroying the private
+overlay. This deliberately conservative rule avoids silent loss on concurrent
+moves, deletions and reordering.
+
+Public projection emits an independent v1 document. A private folder and its
+entire subtree are excluded; their public repositories remain uncategorized
+unless separately assigned to a public folder. A public policy explicitly
+approves the folder's name, ID and description. Auto includes only unchanged
+previously published metadata and excludes folders with nonpublic references
+or excluded children. New metadata needs explicit approval. Unknown repository
+visibility is nonpublic. No private counts, slots, policy records or private
+envelope fields are emitted.

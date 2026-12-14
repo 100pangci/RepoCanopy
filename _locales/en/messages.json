@@ -151,5 +151,29 @@
   },
   "showMore": {
     "message": "Show more repositories"
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "redo": {
+    "message": "Redo"
+  },
+  "folderVisibility": {
+    "message": "Folder visibility"
+  },
+  "visibility_auto": {
+    "message": "Automatic (previously public metadata only)"
+  },
+  "visibility_public": {
+    "message": "Public"
+  },
+  "visibility_private": {
+    "message": "Private"
+  },
+  "confirmPublicFolder": {
+    "message": "Publish this folder name, ID and description? Review them for private information."
+  },
+  "removeMembership": {
+    "message": "Remove from this folder"
   }
 }

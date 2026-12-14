@@ -169,16 +169,81 @@ export function group<T extends { name: string }>(layout: Layout, items: T[]) {
     uncategorized: items.filter((r) => !used.has(r.name.toLowerCase())),
   };
 }
+export type Visibility = "auto" | "public" | "private";
+export type VisibilityPolicy = { id: string; visibility: Visibility };
+export function validatePolicies(
+  policies: unknown,
+  layout: Layout,
+): VisibilityPolicy[] {
+  if (!Array.isArray(policies) || policies.length > LIMIT.folders) invalid();
+  const ids = new Set(flatten(layout.folders).map((f) => f.id));
+  const seen = new Set<string>();
+  const result: VisibilityPolicy[] = [];
+  for (const p of policies) {
+    if (
+      !object(p, ["id", "visibility"]) ||
+      typeof p.id !== "string" ||
+      !ids.has(p.id) ||
+      seen.has(p.id) ||
+      (p.visibility !== "auto" &&
+        p.visibility !== "public" &&
+        p.visibility !== "private")
+    )
+      invalid();
+    seen.add(p.id);
+    result.push({ id: p.id, visibility: p.visibility });
+  }
+  return result;
+}
+// Only previously public metadata or explicitly approved folder metadata can
+// enter a public document. Unknown repositories are never public.
 export function publicExport(
   layout: Layout,
   knownPublic: ReadonlySet<string>,
+  policies: readonly VisibilityPolicy[] = [],
+  previousPublic: Layout = empty(),
 ): Layout {
-  const copy = validated(layout);
-  for (const f of flatten(copy.folders))
-    f.repositories = f.repositories.filter((r) =>
-      knownPublic.has(r.toLowerCase()),
-    );
-  return copy;
+  const clean = validated(layout);
+  const policy = new Map(
+    validatePolicies(policies, clean).map((p) => [p.id, p.visibility]),
+  );
+  const prior = new Map(
+    flatten(validated(previousPublic).folders).map((f) => [f.id, f]),
+  );
+  const isPublic = (name: string) => knownPublic.has(name.toLowerCase());
+  function project(f: Folder): Folder | null {
+    const v = policy.get(f.id) ?? "auto";
+    if (v === "private") return null;
+    const old = prior.get(f.id);
+    const alreadyPublic =
+      old?.name === f.name && old.description === f.description;
+    if (v !== "public" && !alreadyPublic) return null;
+    const children = f.children.flatMap((child) => {
+      const result = project(child);
+      return result ? [result] : [];
+    });
+    const repositories = f.repositories.filter(isPublic);
+    if (
+      v === "auto" &&
+      (repositories.length !== f.repositories.length ||
+        children.length !== f.children.length)
+    )
+      return null;
+    return {
+      id: f.id,
+      name: f.name,
+      ...(f.description === undefined ? {} : { description: f.description }),
+      repositories,
+      children,
+    };
+  }
+  return validated({
+    version: 1,
+    folders: clean.folders.flatMap((f) => {
+      const projected = project(f);
+      return projected ? [projected] : [];
+    }),
+  });
 }
 export async function boundedText(
   response: Response,

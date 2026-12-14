@@ -151,5 +151,29 @@
   },
   "showMore": {
     "message": "さらに表示"
+  },
+  "undo": {
+    "message": "元に戻す"
+  },
+  "redo": {
+    "message": "やり直す"
+  },
+  "folderVisibility": {
+    "message": "フォルダーの公開範囲"
+  },
+  "visibility_auto": {
+    "message": "自動（公開済みメタデータのみ）"
+  },
+  "visibility_public": {
+    "message": "公開"
+  },
+  "visibility_private": {
+    "message": "非公開"
+  },
+  "confirmPublicFolder": {
+    "message": "このフォルダーの名前、ID、説明を公開しますか？機密情報がないことを確認してください。"
+  },
+  "removeMembership": {
+    "message": "このフォルダーから削除"
   }
 }

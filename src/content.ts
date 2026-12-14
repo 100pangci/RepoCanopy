@@ -5,6 +5,8 @@ import {
   flatten,
   group,
   publicExport,
+  validatePolicies,
+  type VisibilityPolicy,
   localKey,
   targetFromURL,
   mergeLayouts,
@@ -27,6 +29,7 @@ type Saved = {
   personal?: Layout;
   customized?: { base: Layout; layout: Layout };
   mode?: Mode;
+  policies?: VisibilityPolicy[];
 };
 const node = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -67,6 +70,8 @@ class Session {
   drag: { kind: "repo" | "folder"; id: string } | null = null;
   key: string | null;
   waiting = false;
+  undoStack: Saved[] = [];
+  redoStack: Saved[] = [];
   writeQueue = Promise.resolve();
   constructor(
     readonly target: Target,
@@ -111,6 +116,12 @@ class Session {
               layout: validated(s.customized.layout),
             };
           if (s.mode && allowedModes.includes(s.mode)) this.mode = s.mode;
+          const policyLayout =
+            this.mode === "personal"
+              ? this.saved.personal
+              : this.saved.customized?.layout;
+          if (policyLayout && s.policies)
+            this.saved.policies = validatePolicies(s.policies, policyLayout);
         }
       } catch {}
     if (!this.alive()) return;
@@ -183,20 +194,54 @@ class Session {
       const draft = validated(this.layout() ?? empty());
       fn(draft);
       const layout = validated(draft);
+      this.remember();
       if (this.mode === "personal") this.saved.personal = layout;
       else
         this.saved.customized = {
           base: validated(this.remote ?? empty()),
           layout,
         };
+      this.saved.policies = (this.saved.policies ?? []).filter((p) =>
+        flatten(layout.folders).some((f) => f.id === p.id),
+      );
       this.persist();
       this.renderTree();
     } catch {
       this.status.textContent = tr("invalid");
     }
   }
+  remember() {
+    this.undoStack.push(structuredClone(this.saved));
+    if (this.undoStack.length > 50) this.undoStack.shift();
+    this.redoStack = [];
+  }
+  history(undo: boolean) {
+    if (!this.editable() || !this.alive()) return;
+    const from = undo ? this.undoStack : this.redoStack;
+    const to = undo ? this.redoStack : this.undoStack;
+    const previous = from.pop();
+    if (!previous) return;
+    to.push(structuredClone(this.saved));
+    this.saved = previous;
+    this.persist();
+    this.render();
+  }
+  projection(layout: Layout, knownPublic: ReadonlySet<string>) {
+    const ids = new Set(flatten(layout.folders).map((f) => f.id));
+    return publicExport(
+      layout,
+      knownPublic,
+      (this.saved.policies ?? []).filter((p) => ids.has(p.id)),
+      this.remote ?? empty(),
+    );
+  }
   switch(mode: Mode) {
     if (!this.key && (mode === "personal" || mode === "customized")) return;
+    if (this.mode !== mode) {
+      this.undoStack = [];
+      this.redoStack = [];
+      this.saved.policies = [];
+    }
     this.mode = mode;
     this.selection.clear();
     this.persist();
@@ -255,6 +300,8 @@ class Session {
     if (this.editable())
       this.toolbar.append(
         button("newFolder", () => this.create(null)),
+        button("undo", () => this.history(true)),
+        button("redo", () => this.history(false)),
         button("moveSelected", () => this.moveSelected()),
         button("importExport", () => this.configEditor()),
         button("reset", () => {
@@ -376,6 +423,32 @@ class Session {
           else delete target.description;
         });
     });
+    const policy = node("select");
+    policy.setAttribute("aria-label", tr("folderVisibility"));
+    for (const value of ["auto", "public", "private"] as const) {
+      const option = node("option", tr("visibility_" + value));
+      option.value = value;
+      policy.append(option);
+    }
+    policy.value =
+      this.saved.policies?.find((p) => p.id === f.id)?.visibility ?? "auto";
+    policy.onchange = () => {
+      if (!this.alive() || !this.editable()) return;
+      const value = policy.value;
+      if (value !== "auto" && value !== "public" && value !== "private") return;
+      if (value === "public" && !confirm(tr("confirmPublicFolder"))) {
+        this.renderTree();
+        return;
+      }
+      this.remember();
+      this.saved.policies = [
+        ...(this.saved.policies ?? []).filter((p) => p.id !== f.id),
+        { id: f.id, visibility: value },
+      ];
+      this.persist();
+      this.renderTree();
+    };
+    details.append(policy);
     add("newFolder", () => this.create(f.id));
     add("move", () => {
       const d = this.chooseFolder(f.id);
@@ -481,6 +554,18 @@ class Session {
         if (d !== undefined && d !== null) this.moveRepo([r.name], d, true);
       });
       controls.append(check, move, add);
+      if (dest !== null)
+        controls.append(
+          button("removeMembership", () =>
+            this.change((l) => {
+              const f = flatten(l.folders).find((x) => x.id === dest);
+              if (f)
+                f.repositories = f.repositories.filter(
+                  (n) => n.toLowerCase() !== r.name.toLowerCase(),
+                );
+            }),
+          ),
+        );
       if (dest !== null)
         for (const [key, delta] of [
           ["up", -1],
@@ -615,7 +700,7 @@ class Session {
     area.rows = 12;
     area.setAttribute("aria-label", tr("json"));
     area.value = JSON.stringify(
-      publicExport(
+      this.projection(
         this.layout() ?? empty(),
         new Set(
           this.items.filter((r) => r.public).map((r) => r.name.toLowerCase()),
@@ -651,7 +736,7 @@ class Session {
       const l = validate();
       return l
         ? JSON.stringify(
-            publicExport(
+            this.projection(
               l,
               new Set(
                 this.items

@@ -151,5 +151,29 @@
   },
   "showMore": {
     "message": "顯示更多儲存庫"
+  },
+  "undo": {
+    "message": "復原"
+  },
+  "redo": {
+    "message": "重做"
+  },
+  "folderVisibility": {
+    "message": "資料夾可見性"
+  },
+  "visibility_auto": {
+    "message": "自動（僅已公開的中繼資料）"
+  },
+  "visibility_public": {
+    "message": "公開"
+  },
+  "visibility_private": {
+    "message": "私人"
+  },
+  "confirmPublicFolder": {
+    "message": "允許公開此資料夾的名稱、ID 和描述？請檢查其中的私人資訊。"
+  },
+  "removeMembership": {
+    "message": "從此資料夾移除"
   }
 }
