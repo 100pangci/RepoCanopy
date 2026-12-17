@@ -1,5 +1,13 @@
 # RepoCanopy
 
+<a name="project-top"></a>
+
+<p align="center"><img src=".github/readme-banner.svg" width="100%" alt="Browser extensions / GitHub — Organize your repositories"></p>
+
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
+
+<p align="center"><a href="#guide-1">安装与使用</a> &nbsp; · &nbsp; <a href="#guide-2">发布</a> &nbsp; · &nbsp; <a href="#guide-5">编辑、私有同步与发布</a></p>
+
 **[一键安装油猴脚本](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy.user.js)** ·
 [Chromium 扩展下载](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy-chromium.zip) ·
 [Firefox 扩展下载](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy-firefox.zip) ·
@@ -9,7 +17,9 @@
 安装扩展的访问者即可在 GitHub 原生仓库列表中查看分类。无需令牌、OAuth、
 服务器或外部数据库，不修改实际仓库。
 
-[English](README.md) · [协议](spec/README.md) · [安全](docs/security.md) · [隐私](docs/privacy.md)
+[协议](spec/README.md) · [安全](docs/security.md) · [隐私](docs/privacy.md)
+
+<a name="guide-1"></a>
 
 ## 安装与使用
 
@@ -26,6 +36,8 @@ manifest.json。永久安装需 Mozilla 签名；当前 ZIP 未签名。安装�
 进入个人 Repositories 标签页或组织 repositories 页面。开发者分类默认启用。
 本地分类独立编辑，混合分类基于开发者布局；可以拖拽、批量移动、创建子文件夹、
 通过菜单调整顺序、搜索或恢复原生列表。Ctrl/Command 拖拽仓库可加入多个文件夹。
+
+<a name="guide-2"></a>
 
 ## 发布
 
@@ -67,6 +79,8 @@ Node 24，npm ci；执行 npm run check、npm test、npm run package、npm run v
 Violentmonkey MV3 的真实安装、脚本确认安装与匿名 GitHub 页面注入已验证；
 0.1.1 候选版还通过了 Firefox 下 Violentmonkey 2.50.0、Tampermonkey 5.5.1 的真实公开分类验收。
 
+<a name="guide-5"></a>
+
 ## 编辑、私有同步与发布
 
 在个人或组织仓库页打开“编辑文件夹”，即可在本地布局中创建多层文件夹、拖拽
@@ -104,3 +118,7 @@ Violentmonkey MV3 的真实安装、脚本确认安装与匿名 GitHub 页面注
 ![Firefox ESR 真实匿名 GitHub 公开分类](docs/screenshots/firefox-live-public.webp)
 
 登录后发布与双配置文件并发冲突的实测仍待完成，详见[测试记录](docs/testing.md)。
+
+---
+
+<p align="center"><a href="https://github.com/100pangci">100pangci</a> &nbsp; · &nbsp; <a href="#project-top">↑ RepoCanopy</a></p>

@@ -1,5 +1,13 @@
 # RepoCanopy
 
+<a name="project-top"></a>
+
+<p align="center"><img src=".github/readme-banner.svg" width="100%" alt="Browser extensions / GitHub — Organize your repositories"></p>
+
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<p align="center"><a href="#guide-1">Install</a> &nbsp; · &nbsp; <a href="#guide-2">Publish your layout</a> &nbsp; · &nbsp; <a href="#guide-3">Personalize</a></p>
+
 **[Install Userscript](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy.user.js)** ·
 [Chromium ZIP](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy-chromium.zip) ·
 [Firefox ZIP](https://github.com/100pangci/RepoCanopy/releases/latest/download/RepoCanopy-firefox.zip) ·
@@ -10,8 +18,10 @@ structure in your own public repository; compatible visitors see that structure
 directly on your GitHub repositories tab. No server, OAuth, API token, telemetry,
 or change to actual repository ownership.
 
-[简体中文](README.zh-CN.md) · [Protocol v1](spec/README.md) ·
+[Protocol v1](spec/README.md) ·
 [Security](docs/security.md) · [Privacy](docs/privacy.md)
+
+<a name="guide-1"></a>
 
 ## Install
 
@@ -27,6 +37,8 @@ unpacked and choose the extracted directory. Firefox: open
 `about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on and
 select the ZIP or extracted manifest.json. Permanent Firefox installation
 requires Mozilla signing; these ZIPs are unsigned. Reload GitHub after installation.
+
+<a name="guide-2"></a>
 
 ## Publish your layout
 
@@ -66,6 +78,8 @@ navigates to the matching native GitHub editor and tries to fill it in; review
 the content there and click Commit yourself. A clipboard copy remains available
 when safe autofill is not possible. RepoCanopy never clicks Commit and never
 calls undocumented GitHub write APIs.
+
+<a name="guide-3"></a>
 
 ## Personalize
 
@@ -169,3 +183,7 @@ also passed.
 
 Authenticated publication and two-profile conflict acceptance remain pending;
 see [testing](docs/testing.md).
+
+---
+
+<p align="center"><a href="https://github.com/100pangci">100pangci</a> &nbsp; · &nbsp; <a href="#project-top">↑ RepoCanopy</a></p>
